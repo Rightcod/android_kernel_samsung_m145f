@@ -15,7 +15,7 @@ This repository is a fork maintained for automated builds and includes BakaSU (M
 - KABI-safe performance & battery tuning (MGLRU enabled by default, power-efficient workqueues, lazy RCU default-on when offloaded, BBRv3 + FQ default network congestion control, `init_on_alloc` default-off, `NTFS_DEBUG` disabled)
 - Baseband Guard integration
 - NoMount integration
-- Thin LTO builds
+- Full LTO builds (override with `LTO=thin` if needed)
 - `ccache` acceleration for faster repeated builds
 - Ramdiskless `boot.img` packaging with AVB hash footer (`96 MiB` partition size) for `init_boot`-based ROMs (e.g., LineageOS 23.2)
 - Universal kernel-only AnyKernel3 ZIP (`split_boot` + `flash_boot`) that preserves the existing boot ramdisk across OneUI and LineageOS
