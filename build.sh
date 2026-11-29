@@ -33,46 +33,58 @@ if [ "$USE_CCACHE" = "1" ]; then
     echo -e "[+] ccache enabled (dir: ${CCACHE_DIR}, max: ${CCACHE_MAXSIZE})\n"
 fi
 
-rm -rf "${WDIR}/dist" \
-    && rm -rf "${WDIR}/out" \
+rm -rf "${WDIR}/dist" "${WDIR}/out" \
+    "${WDIR}/boot.img" "${WDIR}/Image" "${WDIR}/AnyKernel3-"*.zip \
     && mkdir -p "${WDIR}/dist"
 
 # Download and install Toolchain
 if [ ! -d "${WDIR}/kernel_platform/prebuilts" ]; then
     echo -e "[+] Downloading and installing Toolchain...\n"
-    sudo apt install rsync p7zip-full -y
-    curl -LO https://github.com/ravindu644/android_kernel_sm_x810/releases/download/toolchain/qcom-5.15-toolchain.tar.gz.zip
-    curl -LO https://github.com/ravindu644/android_kernel_sm_x810/releases/download/toolchain/qcom-5.15-toolchain.tar.gz.z01
-    7z x qcom-5.15-toolchain.tar.gz.zip && rm qcom-5.15-toolchain.tar.gz.zip qcom-5.15-toolchain.tar.gz.z01
-    tar -xf qcom-5.15-toolchain.tar.gz && rm qcom-5.15-toolchain.tar.gz
-    mv prebuilts "${WDIR}/kernel_platform" && chmod -R +x "${WDIR}/kernel_platform/prebuilts"    
+    if ! command -v rsync >/dev/null 2>&1 || ! command -v 7z >/dev/null 2>&1; then
+        sudo apt update && sudo apt install -y rsync p7zip-full
+    fi
+    curl -fLO https://github.com/ravindu644/android_kernel_sm_x810/releases/download/toolchain/qcom-5.15-toolchain.tar.gz.zip || exit 1
+    curl -fLO https://github.com/ravindu644/android_kernel_sm_x810/releases/download/toolchain/qcom-5.15-toolchain.tar.gz.z01 || exit 1
+    7z x qcom-5.15-toolchain.tar.gz.zip && rm -f qcom-5.15-toolchain.tar.gz.zip qcom-5.15-toolchain.tar.gz.z01
+    tar -xf qcom-5.15-toolchain.tar.gz && rm -f qcom-5.15-toolchain.tar.gz
+    mv prebuilts "${WDIR}/kernel_platform" && chmod -R +x "${WDIR}/kernel_platform/prebuilts"
 fi
 
-echo -e "[+] Toolchain installed...\n"
+echo -e "[+] Toolchain ready...\n"
 
-# Integrate BakaSU (Formerly Resukisu)
-cd kernel_platform/common
+# Integrate BakaSU (Multi-Manager KernelSU compatible with SuSFS v2.4.0)
+cd "${WDIR}/kernel_platform/common"
+rm -rf KernelSU-Next
+if [ -L drivers/kernelsu ] && [ ! -e drivers/kernelsu ]; then
+    rm -f drivers/kernelsu
+fi
+(
+    set -o pipefail
+    curl -LSs --fail "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash
+) || exit 1
+cd "${WDIR}"
 
-curl -LSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash
+# Integrate Baseband-guard
+cd "${WDIR}/kernel_platform/common"
+(
+    set -o pipefail
+    curl -LSs --fail "https://github.com/vc-teahouse/Baseband-guard/raw/main/setup.sh" | bash
+) || exit 1
+sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' \
+    "${WDIR}/kernel_platform/common/security/Kconfig"
+if ! grep -q "baseband_guard" "${WDIR}/kernel_platform/common/security/Kconfig"; then
+    echo -e "[-] Error: failed to register baseband_guard in security/Kconfig\n" >&2
+    exit 1
+fi
+cd "${WDIR}"
 
-cd ${WDIR}
-
-# Integrate BBG
-
-cd kernel_platform/common
-
-wget -O- https://github.com/vc-teahouse/Baseband-guard/raw/main/setup.sh | bash
-
-sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' ${WDIR}/kernel_platform/common/security/Kconfig
-
-cd ${WDIR}
-
-# Integrate Nomount
-cd kernel_platform/common
-
-curl https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/dev/kernel/setup.sh | bash -
-
-cd ${WDIR}
+# Integrate NoMount
+cd "${WDIR}/kernel_platform/common"
+(
+    set -o pipefail
+    curl -LSs --fail "https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/dev/kernel/setup.sh" | bash -
+) || exit 1
+cd "${WDIR}"
 
 #1. target config
 export MODEL="a05s"
@@ -111,7 +123,7 @@ fi
 export COMMIT_HASH=$(git rev-parse --short HEAD)
 
 # Localversion
-export LOCALVERSION="-subhu2008-a05s-kernel-ds-${COMMIT_HASH}"
+export LOCALVERSION="-rightcod-a05s-kernel-ds-${COMMIT_HASH}"
 
 # custom build options
 export GKI_BUILDSCRIPT="./kernel_platform/build/android/prepare_vendor.sh"
@@ -128,22 +140,73 @@ export BUILD_OPTIONS=(
 )
 
 #3. build kernel
-env ${BUILD_OPTIONS[@]} "${GKI_BUILDSCRIPT}" sec ${TARGET_PRODUCT} || exit 1
+env "${BUILD_OPTIONS[@]}" "${GKI_BUILDSCRIPT}" sec "${TARGET_PRODUCT}" || exit 1
 
-#4. copy kernel image and boot.img to dist directory
-if [ -f "${OUT_DIR}/dist/boot.img" ]; then
-    cp "${OUT_DIR}/dist/boot.img" "${WDIR}/boot.img"
-else
-    echo -e "[-] Error: boot.img not found\n"
-    exit 1
-fi
-
+#4. Copy compiled Image
 if [ -f "${OUT_DIR}/dist/Image" ]; then
     cp "${OUT_DIR}/dist/Image" "${WDIR}/dist/Image"
+    cp "${OUT_DIR}/dist/Image" "${WDIR}/Image"
 else
-    echo -e "[-] Error: Image not found\n"
+    echo -e "[-] Error: Image not found at ${OUT_DIR}/dist/Image\n" >&2
     exit 1
 fi
 
-echo -e "[+] Kernel build completed successfully\n"
+#5. Package ramdiskless GKI boot.img (v4 header, 96 MiB Samsung boot partition footer)
+MKBOOTIMG="${WDIR}/kernel_platform/tools/mkbootimg/mkbootimg.py"
+AVBTOOL="${WDIR}/tools/avbtool"
+if [ ! -f "$MKBOOTIMG" ]; then
+    MKBOOTIMG=$(command -v mkbootimg || true)
+fi
+if [ ! -f "$AVBTOOL" ]; then
+    AVBTOOL=$(command -v avbtool || true)
+fi
+
+if [ -n "$MKBOOTIMG" ] && [ -f "$MKBOOTIMG" ]; then
+    echo -e "[+] Packaging ramdiskless GKI boot.img...\n"
+    python3 "$MKBOOTIMG" \
+        --header_version 4 \
+        --kernel "${WDIR}/Image" \
+        --pagesize 4096 \
+        --os_version 13.0.0 \
+        --os_patch_level 2025-08 \
+        --output "${WDIR}/boot.img" || exit 1
+
+    if [ -n "$AVBTOOL" ] && [ -f "$AVBTOOL" ]; then
+        echo -e "[+] Adding AVB hash footer (partition_size: 100663296)...\n"
+        python3 "$AVBTOOL" add_hash_footer \
+            --image "${WDIR}/boot.img" \
+            --partition_size 100663296 \
+            --partition_name boot || exit 1
+    else
+        echo -e "[!] Warning: avbtool not found, boot.img has no AVB footer\n"
+    fi
+elif [ -f "${OUT_DIR}/dist/boot.img" ]; then
+    cp "${OUT_DIR}/dist/boot.img" "${WDIR}/boot.img"
+else
+    echo -e "[-] Error: boot.img could not be built\n" >&2
+    exit 1
+fi
+
+#6. Package universal AnyKernel3 flashable zip (split_boot + flash_boot)
+if [ ! -d "${WDIR}/anykernel" ]; then
+    echo -e "[-] Error: anykernel template directory missing\n" >&2
+    exit 1
+fi
+if ! command -v zip >/dev/null 2>&1; then
+    echo -e "[-] Error: zip command not found\n" >&2
+    exit 1
+fi
+
+echo -e "[+] Building AnyKernel3 flashable zip...\n"
+AK3_DIR="${WDIR}/out/anykernel_pkg"
+AK3_ZIP="${WDIR}/AnyKernel3-M145F-A05S-${COMMIT_HASH}.zip"
+rm -rf "$AK3_DIR" "$AK3_ZIP"
+mkdir -p "$AK3_DIR"
+cp -r "${WDIR}/anykernel/"* "$AK3_DIR/"
+cp "${WDIR}/Image" "$AK3_DIR/Image"
+(cd "$AK3_DIR" && zip -r9 "$AK3_ZIP" . -x "*.git*" "README.md" >/dev/null) || exit 1
+rm -rf "$AK3_DIR"
+echo -e "[+] Created: ${AK3_ZIP}\n"
+
+echo -e "[+] Kernel build and packaging completed successfully\n"
 exit 0

@@ -1,0 +1,40 @@
+### AnyKernel3 Ramdisk Mod Script
+## osm0sis @ xda-developers
+
+### AnyKernel setup
+# global properties
+properties() { '
+kernel.string=BakaSU SuSFS Kernel for Samsung Galaxy A05s / M14 4G
+do.devicecheck=0
+do.modules=0
+do.systemless=1
+do.cleanup=1
+do.cleanuponabort=0
+device.name1=a05s
+device.name2=a057f
+device.name3=a057g
+device.name4=m14
+device.name5=m145f
+supported.versions=
+supported.patchlevels=
+supported.vendorpatchlevels=
+'; } # end properties
+
+### AnyKernel install
+# boot shell variables (both upper and lower case for compatibility)
+BLOCK=boot;
+block=boot;
+IS_SLOT_DEVICE=0;
+is_slot_device=0;
+RAMDISK_COMPRESSION=auto;
+ramdisk_compression=auto;
+PATCH_VBMETA_FLAG=auto;
+patch_vbmeta_flag=auto;
+
+# import functions/variables and setup patching - see for reference (DO NOT REMOVE)
+. tools/ak3-core.sh;
+
+# boot install (kernel-only flash preserves existing ramdisk across OneUI and init_boot ROMs)
+split_boot;
+flash_boot;
+## end boot install
