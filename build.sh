@@ -136,7 +136,7 @@ export BUILD_OPTIONS=(
     KMI_SYMBOL_LIST_STRICT_MODE=0
     BUILD_CHECK_FREEZED_ABI=0
     ABI_DEFINITION=""
-    LTO="${LTO:-full}"
+    LTO="${LTO:-thin}"
 )
 
 #3. build kernel
