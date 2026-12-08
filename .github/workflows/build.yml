@@ -94,7 +94,9 @@ jobs:
 
       - name: Generate SHA-256 checksum
         run: |
-          sha256sum boot.img Image AnyKernel3-*.zip > SHA256SUM.txt
+          shopt -s nullglob
+          FILES=(boot.img Image AnyKernel3-*.zip vendor-modules-*.tar.gz)
+          sha256sum "${FILES[@]}" > SHA256SUM.txt
           cat SHA256SUM.txt
 
       - name: Attest boot.img
@@ -111,6 +113,7 @@ jobs:
             boot.img
             Image
             AnyKernel3-*.zip
+            vendor-modules-*.tar.gz
             SHA256SUM.txt
           if-no-files-found: error
           retention-days: 90
@@ -139,7 +142,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          RELEASE_FILES=(./boot.img ./Image ./AnyKernel3-*.zip ./SHA256SUM.txt)
+          shopt -s nullglob
+          RELEASE_FILES=(./boot.img ./Image ./AnyKernel3-*.zip ./vendor-modules-*.tar.gz ./SHA256SUM.txt)
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Release $RELEASE_TAG already exists, updating assets and notes..."
             gh release upload "$RELEASE_TAG" "${RELEASE_FILES[@]}" --clobber

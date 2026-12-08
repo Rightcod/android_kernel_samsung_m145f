@@ -142,13 +142,25 @@ export BUILD_OPTIONS=(
 #3. build kernel
 env "${BUILD_OPTIONS[@]}" "${GKI_BUILDSCRIPT}" sec "${TARGET_PRODUCT}" || exit 1
 
-#4. Copy compiled Image
+#4. Copy compiled Image and built vendor kernel modules (.ko)
 if [ -f "${OUT_DIR}/dist/Image" ]; then
     cp "${OUT_DIR}/dist/Image" "${WDIR}/dist/Image"
     cp "${OUT_DIR}/dist/Image" "${WDIR}/Image"
 else
     echo -e "[-] Error: Image not found at ${OUT_DIR}/dist/Image\n" >&2
     exit 1
+fi
+
+MODULES_TAR="${WDIR}/vendor-modules-M145F-A05S-${COMMIT_HASH}.tar.gz"
+rm -f "${WDIR}/vendor-modules-"*.tar.gz
+mkdir -p "${WDIR}/dist/modules"
+mapfile -t BUILT_MODULES < <(find "${OUT_DIR}/dist" -type f -name '*.ko' | sort)
+if [ "${#BUILT_MODULES[@]}" -gt 0 ]; then
+    cp -p "${BUILT_MODULES[@]}" "${WDIR}/dist/modules/"
+    tar -czf "${MODULES_TAR}" -C "${WDIR}/dist/modules" .
+    echo -e "[+] Packaged ${#BUILT_MODULES[@]} modules: ${MODULES_TAR}\n"
+else
+    echo -e "[!] Warning: no *.ko modules found under ${OUT_DIR}/dist\n"
 fi
 
 #5. Package ramdiskless GKI boot.img (v4 header, 96 MiB Samsung boot partition footer)

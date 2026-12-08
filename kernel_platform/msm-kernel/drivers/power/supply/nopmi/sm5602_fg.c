@@ -877,7 +877,7 @@ static int fg_read_soc(struct sm_fg_chip *sm)
 		soc = soc + (((data&0x00ff)*10)/256);
 		
 		if (data & 0x8000) {
-			pr_err("fg_read_soc data=%d\n",data);
+			pr_debug("fg_read_soc data=%d\n",data);
 			soc *= -1;
 		}
 	}
@@ -1216,7 +1216,7 @@ static int fg_read_volt(struct sm_fg_chip *sm)
 	/*cal avgvoltage*/
 	sm->aver_batt_volt = (((sm->aver_batt_volt)*4) + volt)/5;
 
-	pr_err("volt = %d(0x%x)\n",volt, data);
+	pr_debug("volt = %d(0x%x)\n",volt, data);
 
 	return volt;
 }
@@ -1338,7 +1338,7 @@ static int fg_read_current(struct sm_fg_chip *sm)
 			curr *= -1;
 	}
 	
-	pr_err("curr = %d(0x%x)\n",curr,data);
+	pr_debug("curr = %d(0x%x)\n",curr,data);
 
 	return curr;
 }
@@ -1360,7 +1360,7 @@ static int fg_read_fcc(struct sm_fg_chip *sm)
 		fcc = temp;
 	}
 
-	pr_err("fcc = %d(0x%x)\n",fcc, data);
+	pr_debug("fcc = %d(0x%x)\n",fcc, data);
 
 	return fcc;
 }
@@ -1380,7 +1380,7 @@ static int fg_read_rmc(struct sm_fg_chip *sm)
 		rmc = ((data & 0x7FFF) * 1000) >> 11;
 	}
 
-	pr_err("rmc = %d(0x%x)\n",rmc, data);
+	pr_debug("rmc = %d(0x%x)\n",rmc, data);
 
 	return rmc;
 }
@@ -2032,7 +2032,7 @@ static int Get_ChargerProp_To_ChangeSoc(struct sm_fg_chip *sm, union power_suppl
 		if(sm->bbc_status == PLUGIN_FULL)
 			soc_val->intval = 100;
 	}
-	pr_err("%s soc_val=%d,bbc_status:%d\n", __func__, soc_val->intval, sm->bbc_status);
+	pr_debug("%s soc_val=%d,bbc_status:%d\n", __func__, soc_val->intval, sm->bbc_status);
 	return ret;
 }
 
@@ -2084,12 +2084,12 @@ static int fg_get_property(struct power_supply *psy, enum power_supply_property 
 		mutex_lock(&sm->data_lock);
 		if((1 == sm->fg_reset_flag) && (ret != 0))
 		{
-			pr_err("%s fg_reset_flag=%d,old_soc:%d,ret = %d\n", __func__, sm->fg_reset_flag, old_soc,ret);
+			pr_debug("%s fg_reset_flag=%d,old_soc:%d,ret = %d\n", __func__, sm->fg_reset_flag, old_soc,ret);
 			old_soc = ret;
 		}	
 		if(((0 == sm->fg_reset_flag) || (ret == 0)))
 		{
-			pr_err("%s fg_reset_flag=%d,old_soc:%d,ret = %d\n", __func__, sm->fg_reset_flag, old_soc,ret);
+			pr_debug("%s fg_reset_flag=%d,old_soc:%d,ret = %d\n", __func__, sm->fg_reset_flag, old_soc,ret);
 			ret = old_soc ;
 		}
 #ifdef SOC_SMOOTH_TRACKING		
@@ -2625,7 +2625,7 @@ static void soc_monitor_work(struct work_struct *work)
 	if (sm->soc_reporting_ready)
 		fg_soc_smooth_tracking(sm);
 
-	pr_err("soc:%d, raw_soc:%d, c:%d, s:%d\n",
+	pr_debug("soc:%d, raw_soc:%d, c:%d, s:%d\n",
 			sm->param.batt_soc, sm->param.batt_raw_soc,
 			sm->param.batt_ma, sm->charge_status);
 
@@ -2641,7 +2641,7 @@ static void sm5602_table_error_check(struct sm_fg_chip *sm)
 	u16 data = 0, ocv = 0, soc = 0, qest = 0, soc_min = 0;
 	int ret = 0;
   	if(!sm->table_check_flag){
-		pr_err("sm->table_check_flag = %d\n", sm->table_check_flag);
+		pr_debug("sm->table_check_flag = %d\n", sm->table_check_flag);
 		return;
 	}
 
@@ -2800,7 +2800,7 @@ static void fg_refresh_status(struct sm_fg_chip *sm)
 		sm->ready_long_life_cv_voltage_check = 1;
 
 		fg_get_batt_long_life_index_by_cv_voltage(sm);
-		pr_err("sm->q_max_now = %d,sm->q_max_table[sm->cv_voltage_index]= %d\n", sm->q_max_now, sm->q_max_table[sm->cv_voltage_index]);
+		pr_debug("sm->q_max_now = %d,sm->q_max_table[sm->cv_voltage_index]= %d\n", sm->q_max_now, sm->q_max_table[sm->cv_voltage_index]);
 		
 		if(sm->q_max_now != sm->q_max_table[sm->cv_voltage_index])
 		{

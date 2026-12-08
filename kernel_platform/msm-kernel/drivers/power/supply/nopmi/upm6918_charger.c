@@ -360,7 +360,7 @@ int upm6918_set_chargecurrent(struct upm6918 *upm, int curr)
 
 	if (curr < REG02_ICHG_MIN)
 		curr = REG02_ICHG_MIN;
-	pr_err("%s:curr=%d\n",__func__,curr);
+	pr_debug("%s:curr=%d\n",__func__,curr);
 	ichg = (curr - REG02_ICHG_BASE) / REG02_ICHG_LSB;
 	return upm6918_update_bits(upm, UPM6918_REG_02, REG02_ICHG_MASK,
 				   ichg << REG02_ICHG_SHIFT);
@@ -373,7 +373,7 @@ int upm6918_set_term_current(struct upm6918 *upm, int curr)
 
 	if (curr < REG03_ITERM_BASE)
 		curr = REG03_ITERM_BASE;
-	pr_err("%s:curr=%d\n",__func__,curr);
+	pr_debug("%s:curr=%d\n",__func__,curr);
 	iterm = (curr - REG03_ITERM_BASE) / REG03_ITERM_LSB;
 
 	return upm6918_update_bits(upm, UPM6918_REG_03, REG03_ITERM_MASK,
@@ -422,7 +422,7 @@ int upm6918_set_chargevolt(struct upm6918 *upm, int volt)
 	}
 	
 
-	pr_err("set_chargevolt = %d\n", volt);
+	pr_debug("set_chargevolt = %d\n", volt);
 
 	return upm6918_update_bits(upm, UPM6918_REG_04, REG04_VREG_MASK,
 				   val << REG04_VREG_SHIFT);
@@ -443,7 +443,7 @@ int upm6918_set_input_volt_limit(struct upm6918 *upm, int volt)
 	val = (volt - REG06_VINDPM_BASE) / REG06_VINDPM_LSB;
 	ret = upm6918_update_bits(upm, UPM6918_REG_06, REG06_VINDPM_MASK,
 				   val << REG06_VINDPM_SHIFT);
-	pr_err("upm6918_set_input_volt_limit volt =%d\n",volt);
+	pr_debug("upm6918_set_input_volt_limit volt =%d\n",volt);
 	return ret;
 }
 
@@ -455,10 +455,10 @@ int upm6918_get_input_volt_limit(struct upm6918 *upm, int *volt)
 
 	ret = upm6918_read_byte(upm, UPM6918_REG_06, &val);
 	if (ret == 0){
-		pr_err("Reg[%.2x] = 0x%.2x\n", UPM6918_REG_06, val);
+		pr_debug("Reg[%.2x] = 0x%.2x\n", UPM6918_REG_06, val);
 	}
 
-	pr_err("vindpm_reg_val:0x%X\n", val);
+	pr_debug("vindpm_reg_val:0x%X\n", val);
 	vindpm = (val & REG06_VINDPM_MASK) >> REG06_VINDPM_SHIFT;
 	vindpm = vindpm * REG06_VINDPM_LSB + REG06_VINDPM_BASE;
 	*volt = vindpm;
@@ -473,7 +473,7 @@ int upm6918_set_input_current_limit(struct upm6918 *upm, int curr)
 
 	if (curr < REG00_IINLIM_BASE)
 		curr = REG00_IINLIM_BASE;
-	pr_err("%s:curr=%d\n",__func__,curr);
+	pr_debug("%s:curr=%d\n",__func__,curr);
 	val = (curr - REG00_IINLIM_BASE) / REG00_IINLIM_LSB;
 	return upm6918_update_bits(upm, UPM6918_REG_00, REG00_IINLIM_MASK,
 				   val << REG00_IINLIM_SHIFT);
@@ -2009,7 +2009,7 @@ static int upm6918_charger_get_property(struct power_supply *psy,
 	switch (psp) {
 		case POWER_SUPPLY_PROP_STATUS:
 			ret = upm6918_get_charging_status(upm);
-			pr_err("original val=%d\n", ret);
+			pr_debug("original val=%d\n", ret);
 			if(ret >= 0) {
 				switch (ret) {
 					case CHRG_STAT_NOT_CHARGING:
@@ -2070,7 +2070,7 @@ static int upm6918_charger_set_property(struct power_supply *psy,
  	struct upm6918 *upm = power_supply_get_drvdata(psy);
 	int ret = 0;
 
-	pr_err("prop %d, val->intval %d", prop, val->intval);
+	pr_debug("prop %d, val->intval %d", prop, val->intval);
 	if(!upm){
 		pr_err("upm is NULL,Fail !\n");
 		return -EINVAL;

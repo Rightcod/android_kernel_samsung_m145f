@@ -98,10 +98,10 @@ static int nopmi_chg_jeita_get_battery_voltage(struct nopmi_chg_jeita_st *nopmi_
 	rc = nopmi_chg_get_iio_channel(g_nopmi_chg,
 			NOPMI_CP, CHARGE_PUMP_SP_BATTERY_VOLTAGE, &c_plus_voltage);
 	if (rc < 0) {
-		pr_err("Couldn't get iio c_plus_voltage\n");
+		pr_err_ratelimited("Couldn't get iio c_plus_voltage\n");
 		return -ENODATA;
 	}
-	pr_err("get charger_voltage is %d\n", c_plus_voltage);
+	pr_debug("get charger_voltage is %d\n", c_plus_voltage);
 	return c_plus_voltage;
 }
 static int nopmi_chg_jeita_get_charger_voltage(struct nopmi_chg_jeita_st *nopmi_chg_jeita)
@@ -153,7 +153,7 @@ static int nopmi_chg_jeita_get_pd_active(struct nopmi_chg_jeita_st *nopmi_chg_je
 		pr_err("tcpc_dev is null\n");
 	else {
 		rc = tcpm_get_pd_connect_type(g_nopmi_chg->tcpc_dev);
-		pr_err("%s: pd is %d\n", __func__, rc);
+		pr_debug("%s: pd is %d\n", __func__, rc);
 		if ((rc == PD_CONNECT_PE_READY_SNK_APDO) || (rc == PD_CONNECT_PE_READY_SNK_PD30)
 			|| (rc == PD_CONNECT_PE_READY_SNK)) {
 			pd_active = 1;
@@ -359,7 +359,7 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 	sw_jeita->charging = true;
 	fcc_vote_val = get_effective_result(nopmi_chg_jeita->fcc_votable);
 	/* JEITA battery temp Standard */
-	pr_err("jeita fcc_vote_val=%d lcd_status=%d",fcc_vote_val,g_nopmi_chg->lcd_status);
+	pr_debug("jeita fcc_vote_val=%d lcd_status=%d",fcc_vote_val,g_nopmi_chg->lcd_status);
 	if (nopmi_chg_jeita->battery_temp >= nopmi_chg_jeita->dt.temp_t4_thres) {
 		pr_info("[SW_JEITA] Battery Temperature(%d) Battery Over high Temperature(%d) !!\n",
 			nopmi_chg_jeita->battery_temp,
@@ -390,7 +390,7 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 					count_timer_jeita_current = 0;
 				}
 			}
-			pr_err("45~55 sw_jeita->pre_sm =%d nopmi_chg_jeita->jeita_current_limit=%d cpvbatt=%d fcc_vote_val=%d count_timer_jeita_current=%d\n",sw_jeita->pre_sm,nopmi_chg_jeita->jeita_current_limit,cpvbatt,fcc_vote_val,count_timer_jeita_current);
+			pr_debug("45~55 sw_jeita->pre_sm =%d nopmi_chg_jeita->jeita_current_limit=%d cpvbatt=%d fcc_vote_val=%d count_timer_jeita_current=%d\n",sw_jeita->pre_sm,nopmi_chg_jeita->jeita_current_limit,cpvbatt,fcc_vote_val,count_timer_jeita_current);
 		}
 	} else if (nopmi_chg_jeita->battery_temp >= nopmi_chg_jeita->dt.temp_t2_thres) {
 		if (((sw_jeita->sm == TEMP_T3_TO_T4)
@@ -411,7 +411,7 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 			}else{
 				nopmi_chg_jeita->jeita_current_limit = nopmi_chg_jeita->dt.temp_t2_to_t3_fcc;
 			}
-			pr_err("12 ~ 45 nopmi_chg_jeita->jeita_current_limit=%d cpvbatt=%d\n",nopmi_chg_jeita->jeita_current_limit,cpvbatt);
+			pr_debug("12 ~ 45 nopmi_chg_jeita->jeita_current_limit=%d cpvbatt=%d\n",nopmi_chg_jeita->jeita_current_limit,cpvbatt);
 		}
 	} else if (nopmi_chg_jeita->battery_temp >= nopmi_chg_jeita->dt.temp_t1p5_thres) {
 		if ((sw_jeita->sm == TEMP_T1_TO_T1P5
@@ -447,7 +447,7 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 			} else {
 				nopmi_chg_jeita->jeita_current_limit = nopmi_chg_jeita->dt.temp_t1p5_to_t2_fcc;
 			}
-			pr_err("12 ~ 45 nopmi_chg_jeita->jeita_current_limit=%d cpvbatt=%d\n",nopmi_chg_jeita->jeita_current_limit,cpvbatt);
+			pr_debug("12 ~ 45 nopmi_chg_jeita->jeita_current_limit=%d cpvbatt=%d\n",nopmi_chg_jeita->jeita_current_limit,cpvbatt);
 		}
 	} else if (nopmi_chg_jeita->battery_temp >= nopmi_chg_jeita->dt.temp_t1_thres) {
 		if ((sw_jeita->sm == TEMP_T0_TO_T1
@@ -705,7 +705,7 @@ static void nopmi_chg_jeita_workfunc(struct work_struct *work)
 
 	pr_info("enter.\n");
 	if (!g_nopmi_chg->usb_online){
-		pr_err("usb not present,return!\n");
+		pr_debug("usb not present,return!\n");
 		return;
 	}
 

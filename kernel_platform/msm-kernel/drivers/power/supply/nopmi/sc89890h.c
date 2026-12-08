@@ -762,7 +762,7 @@ __maybe_unused static int sc8989x_set_iboost(struct sc8989x_chip *sc,
 
 static int sc8989x_set_ichg(struct sc8989x_chip *sc, int curr_ma) {
     int reg_val = val2reg(SC8989X_ICHG, curr_ma);
-    pr_err("%s:curr_ma=%d\n",__func__,curr_ma);
+    pr_debug("%s:curr_ma=%d\n",__func__,curr_ma);
     return sc8989x_field_write(sc, ICC, reg_val);
 }
 
@@ -781,7 +781,7 @@ static int sc8989x_get_ichg(struct sc8989x_chip *sc, int *curr_ma) {
 
 static int sc8989x_set_term_curr(struct sc8989x_chip *sc, int curr_ma) {
     int reg_val = val2reg(SC8989X_ITERM, curr_ma);
-    pr_err("%s: curr_ma=%d,reg_val=%d\n",__func__,curr_ma,reg_val);
+    pr_debug("%s: curr_ma=%d,reg_val=%d\n",__func__,curr_ma,reg_val);
     return sc8989x_field_write(sc, ITERM, reg_val);
 }
 
@@ -799,7 +799,7 @@ static int sc8989x_get_term_curr(struct sc8989x_chip *sc, int *curr_ma) {
 
 static int sc8989x_set_en_term(struct sc8989x_chip *sc, int val) {
 
-    pr_err("%s: val=%d\n",__func__ ,val);
+    pr_debug("%s: val=%d\n",__func__ ,val);
     return sc8989x_field_write(sc, EN_ITERM, val);
 }
 
@@ -2218,7 +2218,7 @@ static int sc8989x_chg_set_property(struct power_supply *psy,
                                     const union power_supply_propval *val) {
     struct sc8989x_chip *sc = power_supply_get_drvdata(psy);
     int ret = 0;
-    dev_err(sc->dev, "%s  %d\n", __func__, val->intval);
+    dev_dbg(sc->dev, "%s  %d\n", __func__, val->intval);
     switch (psp) {
     case POWER_SUPPLY_PROP_ONLINE:
         if (val->intval == 2) {
