@@ -10048,12 +10048,15 @@ static int qseecom_suspend(struct device *dev)
 			clk_disable_unprepare(qclk->ce_bus_clk);
 	}
 
-	del_timer_sync(&(qseecom.bw_scale_down_timer));
-	qseecom.timer_running = false;
+	if (qseecom.support_bus_scaling) {
+		del_timer_sync(&(qseecom.bw_scale_down_timer));
+		qseecom.timer_running = false;
+	}
 
 	mutex_unlock(&clk_access_lock);
 	mutex_unlock(&qsee_bw_mutex);
-	cancel_work_sync(&qseecom.bw_inactive_req_ws);
+	if (qseecom.support_bus_scaling)
+		cancel_work_sync(&qseecom.bw_inactive_req_ws);
 
 	return 0;
 }

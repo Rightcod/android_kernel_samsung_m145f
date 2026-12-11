@@ -67,6 +67,7 @@ extern int ignore_fs_panic;
 				set_sbi_flag(sbi, SBI_NEED_FSCK);	\
 				sbi->sec_stat.fs_por_error++;		\
 			} else if (unlikely(!ignore_fs_panic)) {    \
+				set_sbi_flag(sbi, SBI_NEED_FSCK);	\
 				if (set_extra_blk)			\
 					f2fs_set_sb_extra_flag(sbi,	\
 						F2FS_SEC_EXTRA_FSCK_MAGIC); \

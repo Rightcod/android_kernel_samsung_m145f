@@ -148,6 +148,38 @@ static ssize_t sb_status_show(struct f2fs_attr *a,
 	return sprintf(buf, "%lx\n", sbi->s_flag);
 }
 
+static ssize_t force_fsck_show(struct f2fs_attr *a,
+		struct f2fs_sb_info *sbi, char *buf)
+{
+	return sysfs_emit(buf, "%d\n",
+		is_sbi_flag_set(sbi, SBI_NEED_FSCK) ? 1 : 0);
+}
+
+static ssize_t force_fsck_store(struct f2fs_attr *a,
+		struct f2fs_sb_info *sbi, const char *buf, size_t count)
+{
+	unsigned long t;
+	int err;
+
+	if (!f2fs_is_checkpoint_ready(sbi))
+		return -EAGAIN;
+	if (f2fs_readonly(sbi->sb))
+		return -EROFS;
+	if (kstrtoul(skip_spaces(buf), 0, &t) || !t)
+		return -EINVAL;
+	if (!down_read_trylock(&sbi->sb->s_umount))
+		return -EAGAIN;
+
+	set_sbi_flag(sbi, SBI_NEED_FSCK);
+	set_sbi_flag(sbi, SBI_IS_DIRTY);
+	f2fs_set_sb_extra_flag(sbi, F2FS_SEC_EXTRA_FSCK_MAGIC);
+	err = f2fs_sync_fs(sbi->sb, 1);
+
+	up_read(&sbi->sb->s_umount);
+
+	return err ? err : count;
+}
+
 static ssize_t pending_discard_show(struct f2fs_attr *a,
 		struct f2fs_sb_info *sbi, char *buf)
 {
@@ -1136,6 +1168,8 @@ F2FS_GENERAL_RO_ATTR(encoding);
 F2FS_GENERAL_RO_ATTR(mounted_time_sec);
 F2FS_GENERAL_RO_ATTR(main_blkaddr);
 F2FS_GENERAL_RO_ATTR(pending_discard);
+static struct f2fs_attr f2fs_attr_force_fsck = __ATTR(force_fsck, 0644,
+		force_fsck_show, force_fsck_store);
 #ifdef CONFIG_F2FS_STAT_FS
 F2FS_STAT_ATTR(STAT_INFO, f2fs_stat_info, cp_foreground_calls, cp_count);
 F2FS_STAT_ATTR(STAT_INFO, f2fs_stat_info, cp_background_calls, bg_cp_count);
@@ -1217,6 +1251,7 @@ static struct attribute *f2fs_attrs[] = {
 	ATTR_LIST(max_discard_issue_time),
 	ATTR_LIST(discard_granularity),
 	ATTR_LIST(pending_discard),
+	ATTR_LIST(force_fsck),
 	ATTR_LIST(batched_trim_sections),
 	ATTR_LIST(ipu_policy),
 	ATTR_LIST(min_ipu_util),
