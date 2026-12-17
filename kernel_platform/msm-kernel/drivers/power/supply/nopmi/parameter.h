@@ -247,7 +247,7 @@ typedef struct tag_gas_gauge {
 /****************************************************************************
 * debug func *
 ***************************************************************************/
-#define bmt_dbg(fmt, args...) pr_err("[bmt-fg] %s: "fmt, __func__, ## args)
+#define bmt_dbg(fmt, args...) pr_debug("[bmt-fg] %s: "fmt, __func__, ## args)
 
 /****************************************************************************
 * extern variable/function declaration of table.c

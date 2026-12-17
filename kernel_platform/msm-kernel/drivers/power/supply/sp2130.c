@@ -156,7 +156,7 @@ int sp2130_check_charge_enabled(struct sp2130 *sc, bool *enabled)
 	u8 val;
 
 	ret = sp2130_read_byte(sc, SP2130_REG_0E, &val);
-	sc_info(">>>reg [0x0E] = 0x%02x\n", val);
+	sc_dbg(">>>reg [0x0E] = 0x%02x\n", val);
 	if (!ret)
 		*enabled = !!(val & SP2130_CHG_EN_MASK);
 	return ret;

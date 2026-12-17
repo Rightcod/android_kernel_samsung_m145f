@@ -498,7 +498,7 @@ static int sc8989x_request_dpdm(struct sc8989x_chip *sc, bool enable)
 
 	if (enable) {
 		if (sc->dpdm_reg && !sc->dpdm_enabled) {
-		pr_err("enabling DPDM regulator\n");
+		pr_debug("enabling DPDM regulator\n");
 		ret = regulator_enable(sc->dpdm_reg);
 		if (ret < 0)
 			pr_err("Couldn't enable dpdm regulator ret=%d\n", ret);
@@ -507,7 +507,7 @@ static int sc8989x_request_dpdm(struct sc8989x_chip *sc, bool enable)
 		}
 	} else {
 		if (sc->dpdm_reg && sc->dpdm_enabled) {
-			pr_err("disabling DPDM regulator\n");
+			pr_debug("disabling DPDM regulator\n");
 			ret = regulator_disable(sc->dpdm_reg);
 			if (ret < 0)
 				pr_err("Couldn't disable dpdm regulator ret=%d\n", ret);
@@ -969,7 +969,7 @@ static int sc8989x_dump_register(struct sc8989x_chip *sc) {
         } else
             len += snprintf(buf + len, PAGE_SIZE, "%02x:%02x ", addr, val);
     }
-    pr_err("%s\n", buf);
+    pr_debug("%s\n", buf);
 
     return 0;
 }
@@ -1488,13 +1488,13 @@ static void sc8989x_force_detection_dwork_handler(struct work_struct *work) {
 
 __maybe_unused static int sc8989x_set_dp(struct sc8989x_chip *sc, int val)
 {
-	pr_err("%s set dp_drive = %d\n", __func__, val);
+	pr_debug("%s set dp_drive = %d\n", __func__, val);
 	return sc8989x_field_write(sc, DP_DRIVE, val);
 }
 
 __maybe_unused static int sc8989x_set_dm(struct sc8989x_chip *sc, int val)
 {
-	pr_err("%s set dm_drive = %d\n", __func__, val);
+	pr_debug("%s set dm_drive = %d\n", __func__, val);
 	return sc8989x_field_write(sc, DM_DRIVE, val);
 }
 
@@ -1539,7 +1539,7 @@ static int sc8989x_get_charger_type(struct sc8989x_chip *sc) {
 	    if (sc->afc_running)
 	        break;
 	    sc->afc_running = 1;
-	    pr_err("afc deteced\n");
+	    pr_debug("afc deteced\n");
 	    sc8989x_request_dpdm(sc, true);
 	    sc8989x_set_dp(sc, REG01_DPDM_OUT_0P6V);
 	    sc8989x_set_iindpm(sc, 500);
@@ -1660,7 +1660,7 @@ static int sc8989x_get_pd_active(struct sc8989x_chip *sc)
 		pr_err("tcpc_dev is null\n");
 	else {
 		rc = tcpm_get_pd_connect_type(sc->tcpc);
-		pr_err("%s: pd is %d\n", __func__, rc);
+		pr_debug("%s: pd is %d\n", __func__, rc);
 		if ((rc == PD_CONNECT_PE_READY_SNK_APDO) || (rc == PD_CONNECT_PE_READY_SNK_PD30)
 			|| (rc == PD_CONNECT_PE_READY_SNK)) {
 			pd_active = 1;
@@ -1684,7 +1684,7 @@ static int sc8989x_get_pdo_active(struct sc8989x_chip *sc)
 		pr_err("tcpc_dev is null\n");
 	else {
 		rc = tcpm_get_pd_connect_type(sc->tcpc);
-		pr_err("%s: pdo is %d\n", __func__, rc);
+		pr_debug("%s: pdo is %d\n", __func__, rc);
 		if ((rc == PD_CONNECT_PE_READY_SNK_PD30) || (rc == PD_CONNECT_PE_READY_SNK)) {
 			pdo_active = 1;
 		} else {
@@ -1738,11 +1738,11 @@ static void sc8989x_disable_afc_dwork(struct work_struct *work)
 		afc_icharge_current = CHG_AFC_CURR_MAX;
 	}
 
-	pr_err("%s: afc_code=%x\n", __func__,afc_code);
+	pr_debug("%s: afc_code=%x\n", __func__,afc_code);
 
 	ret = afc_set_voltage_workq(afc_code);
 	if (!ret) {
-		pr_info("set afc adapter iindpm\n");
+		pr_debug("set afc adapter iindpm\n");
 		sc8989x_set_iindpm(sc, afc_icl_current);
 		sc8989x_set_ichg(sc, afc_icharge_current);
 	}
@@ -1766,7 +1766,7 @@ static void sc89890h_hvdcp_dwork(struct work_struct *work)
 	struct sc8989x_chip *sc = container_of(
 		work, struct sc8989x_chip, hvdcp_dwork.work);
 
-	pr_err("is_disble_afc=%d\n", sc->is_disble_afc);
+	pr_debug("is_disble_afc=%d\n", sc->is_disble_afc);
 	if (sc->is_disble_afc) {
 		afc_code = AFC_COMMON_CHARGE_POWER_CODE;
 		afc_icl_current = AFC_COMMON_ICL_CURR_MAX;
@@ -1777,7 +1777,7 @@ static void sc89890h_hvdcp_dwork(struct work_struct *work)
 
 	ret = afc_set_voltage_workq(afc_code);
 	if (!ret) {
-		pr_err("set afc adapter iindpm to 1700mA\n");
+		pr_debug("set afc adapter iindpm to 1700mA\n");
 		sc8989x_set_iindpm(sc, afc_icl_current);
 		sc->charge_afc = 1;
                 sc8989x_set_iio_channel(sc, NOPMI, NOPMI_CHG_CHARGER_AFC,sc->charge_afc);
@@ -1804,7 +1804,7 @@ static void sc89890h_hvdcp_dwork(struct work_struct *work)
 			//sc8989x_set_dp(sc, 0);
 		sc->charge_afc = 0;
 
-		pr_err("ch_log_qc   pd_active[%d]   charge_afc[%d]\n",sc->pd_active,sc->charge_afc);
+		pr_debug("ch_log_qc   pd_active[%d]   charge_afc[%d]\n",sc->pd_active,sc->charge_afc);
 		if (!sc->pd_active)
 		    schedule_delayed_work(&sc->hvdcp_qc20_dwork, msecs_to_jiffies(300));
 	}
@@ -1846,7 +1846,7 @@ static void sc89890h_hvdcp_qc20_dwork(struct work_struct *work)
 	}
 
 	msleep(300);
-	pr_err("hvdcp qc20 detected\n");
+	pr_debug("hvdcp qc20 detected\n");
 
 	if (sc->cp_psy == NULL)
 	{
@@ -1857,7 +1857,7 @@ static void sc89890h_hvdcp_qc20_dwork(struct work_struct *work)
 		}
 	}
 	power_supply_get_property(sc->cp_psy, POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE, &pval);
-	pr_err("ch_log_qc [vbus][%d] [pd_active][%d]\n",pval.intval,sc->pd_active);
+	pr_debug("ch_log_qc [vbus][%d] [pd_active][%d]\n",pval.intval,sc->pd_active);
 	if (pval.intval > 8000  && !sc->pd_active) {
 		sc8989x_set_iindpm(sc, AFC_ICL_CURR_MAX);
 		sc8989x_set_ichg(sc, CHG_AFC_CURR_MAX);
@@ -2322,7 +2322,7 @@ static int fcc_vote_callback(struct votable *votable, void *data,
 		return rc;
 	}
 
-	pr_info(" fcc:%d\n", fcc_ua);
+	pr_debug(" fcc:%d\n", fcc_ua);
 
 	return 0;
 }
@@ -2344,7 +2344,7 @@ static int chg_dis_vote_callback(struct votable *votable, void *data,
 		return rc;
 	}
 
-	pr_info("disable:%d\n", disable);
+	pr_debug("disable:%d\n", disable);
 
 	return 0;
 }
@@ -2392,7 +2392,7 @@ static int fv_vote_callback(struct votable *votable, void *data,
 		return rc;
 	}
 
-	pr_info(" fv:%d\n", fv_mv);
+	pr_debug(" fv:%d\n", fv_mv);
 	return 0;
 }
 #if 1
@@ -2449,7 +2449,7 @@ static bool is_nopmi_chg_chan_valid(struct sc8989x_chip *upm,
 			rc = PTR_ERR(upm->nopmi_chg_ext_iio_chans[chan]);
 			if (rc == -EPROBE_DEFER)
 				upm->nopmi_chg_ext_iio_chans[chan] = NULL;
-			pr_err("nopmi_chg_chan_valid failed to get IIO channel %s, rc=%d\n",
+			pr_debug("nopmi_chg_chan_valid failed to get IIO channel %s, rc=%d\n",
 				nopmi_chg_ext_iio_chan_name[chan], rc);
 			return false;
 		}
@@ -2500,14 +2500,14 @@ int sc8989x_set_iio_channel(struct sc8989x_chip *upm,
 	switch (type) {
 	case DS28E16:
 		if (!is_ds_chan_valid(upm, channel)){
-			pr_err("%s: iio_type is DS28E16 \n",__func__);
+			pr_debug("%s: iio_type is DS28E16 \n",__func__);
 			return -ENODEV;
 		}
 		iio_chan_list = upm->ds_ext_iio_chans[channel];
 		break;
 	case BMS:
 		if (!is_bms_chan_valid(upm, channel)){
-			pr_err("%s: iio_type is BMS \n",__func__);
+			pr_debug("%s: iio_type is BMS \n",__func__);
 			return -ENODEV;
 		}
 			
@@ -2515,14 +2515,14 @@ int sc8989x_set_iio_channel(struct sc8989x_chip *upm,
 		break;
 	case NOPMI:
 		if (!is_nopmi_chg_chan_valid(upm, channel)){
-			pr_err("%s: iio_type is NOPMI \n",__func__);
+			pr_debug("%s: iio_type is NOPMI \n",__func__);
 			return -ENODEV;
 		}
 		iio_chan_list = upm->nopmi_chg_ext_iio_chans[channel];
 		break;
 	default:
 		pr_err_ratelimited("iio_type %d is not supported\n", type);
-		pr_err("iio_type %d is not supported\n", type);
+		pr_debug("iio_type %d is not supported\n", type);
 		return -EINVAL;
 	}
 	rc = iio_write_channel_raw(iio_chan_list, val);
@@ -2619,11 +2619,11 @@ static int sc8989x_tcpc_notifier_call(struct notifier_block *pnb,
 		    (noti->typec_state.new_state == TYPEC_ATTACHED_SNK ||
 		    noti->typec_state.new_state == TYPEC_ATTACHED_CUSTOM_SRC ||
 		    noti->typec_state.new_state == TYPEC_ATTACHED_NORP_SRC)) {
-			pr_err("%s:USB Plug in, cc_or_pol = %d, state = %d\n",__func__,
+			pr_debug("%s:USB Plug in, cc_or_pol = %d, state = %d\n",__func__,
 					noti->typec_state.polarity, noti->typec_state.new_state);
 
 			if(sc->chg_type == POWER_SUPPLY_USB_TYPE_UNKNOWN){
-				pr_err("%s: chg_type = %d vbus type is none, do force dpdm now.\n",__func__, sc->chg_type);
+				pr_debug("%s: chg_type = %d vbus type is none, do force dpdm now.\n",__func__, sc->chg_type);
 				sc8989x_init_device(sc);
 				sc8989x_request_dpdm(sc, true);
 			}
@@ -2640,22 +2640,22 @@ static int sc8989x_tcpc_notifier_call(struct notifier_block *pnb,
 			noti->typec_state.old_state == TYPEC_ATTACHED_SRC)
 			&& noti->typec_state.new_state == TYPEC_UNATTACHED) {
 			typec_mode = QTI_POWER_SUPPLY_TYPEC_NONE;
-			pr_info("USB Plug out\n");
+			pr_debug("USB Plug out\n");
 			sc8989x_request_dpdm(sc, false);
 		} else if (noti->typec_state.old_state == TYPEC_ATTACHED_SRC &&
 			noti->typec_state.new_state == TYPEC_ATTACHED_SNK) {
-			pr_info("Source_to_Sink \n");
+			pr_debug("Source_to_Sink \n");
 			typec_mode = QTI_POWER_SUPPLY_TYPEC_SINK;
 		}  else if (noti->typec_state.old_state == TYPEC_ATTACHED_SNK &&
 			noti->typec_state.new_state == TYPEC_ATTACHED_SRC) {
 			typec_mode = get_source_mode(noti);
-			pr_info("Sink_to_Source \n");
+			pr_debug("Sink_to_Source \n");
 		}
 		if(typec_mode >= QTI_POWER_SUPPLY_TYPEC_NONE && typec_mode <= QTI_POWER_SUPPLY_TYPEC_NON_COMPLIANT)
 			sc8989x_set_typec_mode(sc, typec_mode);
 		break;
 	case TCP_NOTIFY_SOURCE_VBUS:
-		pr_info("%s source vbus %dmV %dmA type(0x%02X)\n",
+		pr_debug("%s source vbus %dmV %dmA type(0x%02X)\n",
 				    __func__, noti->vbus_state.mv,
 				    noti->vbus_state.ma, noti->vbus_state.type);
 #if 0
@@ -2671,7 +2671,7 @@ static int sc8989x_tcpc_notifier_call(struct notifier_block *pnb,
 #endif
 		if ((noti->vbus_state.mv == TCPC_VBUS_SOURCE_0V) && (vbus_on)) {
 			/* disable OTG power output */
-			pr_err("chj otg plug out and power out !\n");
+			pr_debug("chj otg plug out and power out !\n");
 			vbus_on = false;
 			ret = sc8989x_set_otg_enable(sc, false);
 			ret |= sc8989x_set_chg_enable(sc, true);
@@ -2679,12 +2679,12 @@ static int sc8989x_tcpc_notifier_call(struct notifier_block *pnb,
 			sc8989x_request_dpdm(sc, false);
 		} else if ((noti->vbus_state.mv == TCPC_VBUS_SOURCE_5V) && (!vbus_on)) {
 			/* enable OTG power output */
-			pr_err("chj otg plug in and power on !\n");
+			pr_debug("chj otg plug in and power on !\n");
 			vbus_on = true;
                     	sc8989x_request_dpdm(sc, false);
 			mdelay(500);
 			ret = sc8989x_set_otg_enable(sc, true);
-			pr_err("otg power on delay 500ms!\n");
+			pr_debug("otg power on delay 500ms!\n");
 			ret |= sc8989x_set_chg_enable(sc, false);
                     	sc8989x_dump_register(sc);
 			//sc8989x_set_otg(sc, true);
@@ -2721,7 +2721,7 @@ static void sc8989x_register_tcpc_notify_dwork_handler(struct work_struct *work)
 
     if(sc->tcpc->typec_state == ATTACHEDSRC)
     {
-        pr_err("chj otg plug in and power on !\n");
+        pr_debug("chj otg plug in and power on !\n");
         vbus_on = true;
         sc8989x_request_dpdm(sc, false);
         ret = sc8989x_set_otg_enable(sc, true);
@@ -2788,7 +2788,7 @@ static int sc8989x_iio_read_raw(struct iio_dev *indio_dev,
 		rc = -EINVAL;
 		break;
 	}
-	pr_info("read IIO channel %d, rc = %d, val1 = %d, t_val = %d\n", chan->channel, rc, val1, t_val);
+	pr_debug("read IIO channel %d, rc = %d, val1 = %d, t_val = %d\n", chan->channel, rc, *val1, t_val);
 	if (rc < 0) {
 		pr_err("Couldn't read IIO channel %d, rc = %d\n",
 			chan->channel, rc);
@@ -2810,28 +2810,28 @@ static int sc8989x_iio_write_raw(struct iio_dev *indio_dev,
 		break;
 	case PSY_IIO_CHARGE_ENABLED:
 		sc8989x_set_chg_enable(sc, true);
-                pr_err("Write IIO channel %d, val = %d\n", chan->channel, val1);
+                pr_debug("Write IIO channel %d, val = %d\n", chan->channel, val1);
 		break;
 	case PSY_IIO_CHARGE_DISABLE:
 		sc8989x_set_chg_enable(sc, false);
-		pr_err("Write IIO channel %d, val = %d\n", chan->channel, val1);
+		pr_debug("Write IIO channel %d, val = %d\n", chan->channel, val1);
 		break;
 	case PSY_IIO_CHARGE_AFC_DISABLE:
 		sc->is_disble_afc = val1;
 
 		if (sc->is_disble_afc_backup != sc->is_disble_afc) {
 			if (sc->charge_afc == 1) {
-				pr_err("disable afc\n");
+				pr_debug("disable afc\n");
 				sc8989x_disable_afc(sc);
 			} else if ((sc8989x_get_pdo_active(sc) == 1)) {
-				pr_err("disable pdo\n");
+				pr_debug("disable pdo\n");
 				sc8989x_disable_pdo(sc);
 			}
 			sc->is_disble_afc_backup = sc->is_disble_afc;
 		} else {
-			pr_info("No changes, no need adjust vbus\n");
+			pr_debug("No changes, no need adjust vbus\n");
 		}
-		pr_err("%s: is_disble_afc=%d\n", __func__, sc->is_disble_afc);
+		pr_debug("%s: is_disble_afc=%d\n", __func__, sc->is_disble_afc);
 		break;
 
 	default:
@@ -2841,7 +2841,7 @@ static int sc8989x_iio_write_raw(struct iio_dev *indio_dev,
 	}
 
 	if (rc < 0){
-		pr_err("Couldn't write IIO channel %d, rc = %d\n",
+		pr_debug("Couldn't write IIO channel %d, rc = %d\n",
 			chan->channel, rc);
 		return rc;
 	}
@@ -2877,7 +2877,7 @@ static int sc8989x_init_iio_psy(struct sc8989x_chip *sc)
 	int num_iio_channels = ARRAY_SIZE(sc8989x_iio_psy_channels);
 	int rc = 0, i = 0;
 
-	pr_info("sc8989x_init_iio_psy start\n");
+	pr_debug("sc8989x_init_iio_psy start\n");
 	sc->iio_chan = devm_kcalloc(sc->dev, num_iio_channels,
 						sizeof(*sc->iio_chan), GFP_KERNEL);
 	if (!sc->iio_chan) {
@@ -2919,9 +2919,9 @@ static int sc8989x_init_iio_psy(struct sc8989x_chip *sc)
 
 	rc = devm_iio_device_register(sc->dev, indio_dev);
 	if (rc)
-		pr_err("Failed to register sc8989x IIO device, rc=%d\n", rc);
+		pr_debug("Failed to register sc8989x IIO device, rc=%d\n", rc);
 
-	pr_info("sc8989x IIO device, rc=%d\n", rc);
+	pr_debug("sc8989x IIO device, rc=%d\n", rc);
 	return rc;
 }
 
@@ -2951,7 +2951,7 @@ static int sc8989x_ext_init_iio_psy(struct sc8989x_chip *sc)
 	sc->nopmi_chg_ext_iio_chans = devm_kcalloc(sc->dev,
 		ARRAY_SIZE(nopmi_chg_ext_iio_chan_name), sizeof(*sc->nopmi_chg_ext_iio_chans), GFP_KERNEL);
 	if (!sc->nopmi_chg_ext_iio_chans) {
-		pr_err("upm->nopmi_chg_ext_iio_chans is NULL!\n");
+		pr_debug("upm->nopmi_chg_ext_iio_chans is NULL!\n");
 		return -ENOMEM;
 	}
 	return 0;
@@ -2976,7 +2976,7 @@ static int fcc_vote_callback(struct votable *votable, void *data,
 		return rc;
 	}
 
-	pr_info(" fcc:%d\n", fcc_ua);
+	pr_debug(" fcc:%d\n", fcc_ua);
 
 	return 0;
 }
@@ -2998,7 +2998,7 @@ static int chg_dis_vote_callback(struct votable *votable, void *data,
 		return rc;
 	}
 
-	pr_err("disable:%d\n", disable);
+	pr_debug("disable:%d\n", disable);
 
 	return 0;
 }
@@ -3008,7 +3008,7 @@ static int usb_icl_vote_callback(struct votable *votable, void *data,
 {
 	struct sc8989x_chip *sc = data;
 	int rc;
-	pr_err("%s:icl_ma=%d\n",__func__,icl_ma);
+	pr_debug("%s:icl_ma=%d\n",__func__,icl_ma);
 	if (icl_ma < 0){
 		pr_err("icl_ma: %d < 0, ERROR!\n", icl_ma);
 		return 0;
@@ -3103,7 +3103,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
         }
     } else {
         if(!sc->tcpc->tcpc_pd_probe) {
-            pr_err("wait tcpc dev probe\n");
+            pr_debug("wait tcpc dev probe\n");
             return -EPROBE_DEFER;
         }
     }
@@ -3138,7 +3138,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->fcc_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("fcc_votable create successful !\n");
+	pr_debug("fcc_votable create successful !\n");
 
 	sc->chg_dis_votable = create_votable("CHG_DISABLE", VOTE_SET_ANY,
 					chg_dis_vote_callback, sc);
@@ -3148,7 +3148,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->chg_dis_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("chg_dis_votable create successful !\n");
+	pr_debug("chg_dis_votable create successful !\n");
 
 	sc->fv_votable = create_votable("FV", VOTE_MIN,
 					fv_vote_callback, sc);
@@ -3158,7 +3158,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->fv_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("fv_votable create successful !\n");
+	pr_debug("fv_votable create successful !\n");
 
 	sc->usb_icl_votable = create_votable("USB_ICL", VOTE_MIN,
 					usb_icl_vote_callback,
@@ -3169,7 +3169,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->usb_icl_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("usb_icl_votable create successful !\n");
+	pr_debug("usb_icl_votable create successful !\n");
 
 	vote(sc->fcc_votable, MAIN_SET_VOTER, true, 500);
 	vote(sc->fcc_votable, PROFILE_CHG_VOTER, true, CHG_FCC_CURR_MAX);
@@ -3186,7 +3186,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->chg_dis_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("chg_dis_votable create successful !\n");
+	pr_debug("chg_dis_votable create successful !\n");
 
 	sc->fcc_votable = create_votable("FCC", VOTE_MIN,
 					fcc_vote_callback, sc);
@@ -3196,7 +3196,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->fcc_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("fcc_votable create successful !\n");
+	pr_debug("fcc_votable create successful !\n");
 	sc->fv_votable = create_votable("FV", VOTE_MIN,
 					fv_vote_callback, sc);
 	if (IS_ERR(sc->fv_votable)) {
@@ -3205,7 +3205,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->fv_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("t_c_c fv_votable create successful !\n");
+	pr_debug("t_c_c fv_votable create successful !\n");
 	sc->usb_icl_votable = create_votable("USB_ICL", VOTE_MIN,
 					usb_icl_vote_callback,
 					sc);
@@ -3215,14 +3215,14 @@ static int sc8989x_charger_probe(struct i2c_client *client,
 		sc->usb_icl_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("usb_icl_votable create successful !\n");
+	pr_debug("usb_icl_votable create successful !\n");
 	vote(sc->usb_icl_votable, PROFILE_CHG_VOTER, true, CHG_ICL_CURR_MAX);
     ret = sc8989x_psy_register(sc);
     if (ret) {
         pr_err("psy register fail(%d), goto err_psy\n", ret);
         goto err_psy;
     }
-    pr_err("sc8989x_psy_register successful !\n");
+    pr_debug("sc8989x_psy_register successful !\n");
 
     ret = sc8989x_register_interrupt(sc);
     if (ret < 0) {
@@ -3269,7 +3269,7 @@ static int sc8989x_charger_probe(struct i2c_client *client,
     return 0;
 
 destroy_votable:
-	pr_err("destory votable !\n");
+	pr_debug("destory votable !\n");
 	destroy_votable(sc->chg_dis_votable);
 	destroy_votable(sc->fcc_votable);
 	destroy_votable(sc->fv_votable);
@@ -3346,7 +3346,7 @@ static void sc8989x_charger_shutdown(struct i2c_client *client)
 		pr_err("i2c_get_clientdata fail\n");
 		return;
 	}
-	pr_err("entry_shipmode:%d\n",sc->entry_shipmode);
+	pr_debug("entry_shipmode:%d\n",sc->entry_shipmode);
 	if(sc->entry_shipmode) {
                 ret = sc8989x_set_hiz(sc, true);
                 if (ret) {
@@ -3355,15 +3355,15 @@ static void sc8989x_charger_shutdown(struct i2c_client *client)
                 }
 		ret = sc8989x_set_batfet(sc, true);
 		if (ret) {
-			pr_err("enable ship mode failed, sc8989x error\n");
+			pr_debug("enable ship mode failed, sc8989x error\n");
 			return;
 		} else {
 			ret = upm6720_set_adc(false);
 			if (!ret) {
 				oz8806_set_shutdown_mode();
-				pr_err("enable ship mode succeeded\n");
+				pr_debug("enable ship mode succeeded\n");
 			} else {
-				pr_err("enable ship mode failed, upm6720 error\n");
+				pr_debug("enable ship mode failed, upm6720 error\n");
 				return;
 			}
 		}

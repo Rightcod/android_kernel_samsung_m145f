@@ -692,7 +692,7 @@ static int __fg_write_word(struct i2c_client *client, u8 reg, u16 val)
 	for(retry = 0; retry < 3; retry++){
 		ret = i2c_smbus_write_word_data(client, reg, val);
 		if (ret < 0) {
-			pr_err("i2c write word fail: can't write 0x%02X to reg 0x%02X, retry %d\n",
+			pr_debug("i2c write word fail: can't write 0x%02X to reg 0x%02X, retry %d\n",
 					val, reg, retry);
 			mdelay(10);
 		} else {
@@ -773,7 +773,7 @@ static int fg_read_status(struct sm_fg_chip *sm)
 	if (sm->en_temp_ex) {
 		ret = fg_read_word(sm, sm->regs[SM_FG_REG_TEMPERATURE_EX], &data);
 		if (ret < 0) {
-			pr_err("could not read temperature ex , ret = %d\n", ret);
+			pr_debug("could not read temperature ex , ret = %d\n", ret);
 			return ret;
 		} else {
 			uval = data;
@@ -836,25 +836,25 @@ static irqreturn_t fg_irq_thread(int irq, void *dev_id)
 	
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_INT_MASK], 0x8000 | data_int_mask);
     if (ret < 0) {
-		pr_err("Failed to write 0x8000 | INIT_MARK, ret = %d\n", ret);
+		pr_debug("Failed to write 0x8000 | INIT_MARK, ret = %d\n", ret);
 		return ret;
 	}
 
 	ret = fg_read_word(sm, sm->regs[SM_FG_REG_INT], &data_int);
 	if (ret < 0) {
-		pr_err("Failed to write REG_INT, ret = %d\n", ret);
+		pr_debug("Failed to write REG_INT, ret = %d\n", ret);
 		return ret;
 	}
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_INT_MASK], 0x03FF & data_int_mask);
     if (ret < 0) {
-		pr_err("Failed to write INIT_MARK, ret = %d\n", ret);
+		pr_debug("Failed to write INIT_MARK, ret = %d\n", ret);
 		return ret;
 	}
 
 	fg_status_changed(sm);
 
-	pr_info("fg_read_int = 0x%x\n", data_int);
+	pr_debug("fg_read_int = 0x%x\n", data_int);
 
 	return 0;
 }
@@ -868,7 +868,7 @@ static int fg_read_soc(struct sm_fg_chip *sm)
 
 	ret = fg_read_word(sm, sm->regs[SM_FG_REG_SOC], &data);
 	if (ret < 0) {
-		pr_err("could not read SOC, ret = %d\n", ret);
+		pr_debug("could not read SOC, ret = %d\n", ret);
 		return ret;
 	} else {
 		/*integer bit;*/
@@ -882,7 +882,7 @@ static int fg_read_soc(struct sm_fg_chip *sm)
 		}
 	}
 
-	 pr_info("soc=%d(0x%x)\n",soc, data);
+	 pr_debug("soc=%d(0x%x)\n",soc, data);
 	return soc;
 }
 
@@ -910,13 +910,13 @@ static unsigned int fg_read_ocv(struct sm_fg_chip *sm)
 
 	ret = fg_read_word(sm, sm->regs[SM_FG_REG_OCV], &data);
 	if (ret<0) {
-		pr_err("could not read OCV, ret = %d\n", ret);
+		pr_debug("could not read OCV, ret = %d\n", ret);
 		ocv = 4000;
 	} else {
 		ocv = (((data&0x0fff)*1000)/2048) + (((data&0xf000)>>11)*1000);
 	}
 
-	pr_info("ocv=%d(0x%x)\n",ocv, data);
+	pr_debug("ocv=%d(0x%x)\n",ocv, data);
 	
 	return ocv; //mV
 }
@@ -932,7 +932,7 @@ short interp_meas_to_adc(int len, int X, int *pX, short *pY)
 #endif
 	short new_y; 
 
-	pr_info("interp_meas_to_adc\n\n");
+	pr_debug("interp_meas_to_adc\n\n");
 	
 	if (X < pX[0])
 		return pY[0];
@@ -950,7 +950,7 @@ short interp_meas_to_adc(int len, int X, int *pX, short *pY)
 	tmp = slope * (X - pX[i])/100000 + (pY[i]);
 	new_y = tmp;
 
-	pr_info("%d, (%d, %d), (%4X, %4X), %4X\n\n", X, tex_meas_uV[i], tex_meas_uV[i+1], tex_meas_adc_code[i], tex_meas_adc_code[i+1], new_y);
+	pr_debug("%d, (%d, %d), (%4X, %4X), %4X\n\n", X, tex_meas_uV[i], tex_meas_uV[i+1], tex_meas_adc_code[i], tex_meas_adc_code[i+1], new_y);
 
 	return new_y;
 }
@@ -966,7 +966,7 @@ int interp_adc_to_meas(int len, short X, short *pX, int *pY)
 	int new_y; 
 	
 
-	pr_info("interp_adc_to_meas\n\n");
+	pr_debug("interp_adc_to_meas\n\n");
 	
 	if (X < pX[0])
 		return pY[0];
@@ -984,7 +984,7 @@ int interp_adc_to_meas(int len, short X, short *pX, int *pY)
 	tmp = (slope * (X - pX[i]))/100000 + pY[i];
 	new_y = tmp;
 
-	pr_info("%4X, (%4X, %4X), (%d, %d), %d\n\n", X, tex_meas_adc_code[i], tex_meas_adc_code[i+1], tex_meas_uV[i], tex_meas_uV[i+1], new_y);
+	pr_debug("%4X, (%4X, %4X), (%d, %d), %d\n\n", X, tex_meas_adc_code[i], tex_meas_adc_code[i+1], tex_meas_uV[i], tex_meas_uV[i+1], new_y);
 
 	return new_y;
 }
@@ -1006,7 +1006,7 @@ static void calculate_average_temperature(struct sm_fg_chip *sm)
 	calculate_delta_time(last_change_time, &time_since_last_change_sec);
 	delta_time = time_since_last_change_sec / CHANGE_TEMP_TIME_LIMIT_1;
 
-	pr_info("last_change_time = %d, time_since_last_change_sec = %d, delta_time = %d\n",
+	pr_debug("last_change_time = %d, time_since_last_change_sec = %d, delta_time = %d\n",
 			last_change_time, time_since_last_change_sec, delta_time);
 
 #if 0
@@ -1023,7 +1023,7 @@ static void calculate_average_temperature(struct sm_fg_chip *sm)
 		last_change_time = ktime_get();
 	}
 
-	pr_info("last_change_time = %d, time_since_last_change_sec = %d, delta_time = %d\n",
+	pr_debug("last_change_time = %d, time_since_last_change_sec = %d, delta_time = %d\n",
 			last_change_time, time_since_last_change_sec, delta_time);
 
 
@@ -1042,7 +1042,7 @@ static void calculate_average_temperature(struct sm_fg_chip *sm)
 			avg_temp += sm->temp_param.batt_temp_avg_samples[i];
 		}
 		// BATT_TEMP_AVG_SAMPLES = 8
-		pr_info("temp_samples[0:7] = %d %d %d %d %d %d %d %d, samples_index = %d\n",
+		pr_debug("temp_samples[0:7] = %d %d %d %d %d %d %d %d, samples_index = %d\n",
 					sm->temp_param.batt_temp_avg_samples[0], sm->temp_param.batt_temp_avg_samples[1],
 					sm->temp_param.batt_temp_avg_samples[2], sm->temp_param.batt_temp_avg_samples[3],
 					sm->temp_param.batt_temp_avg_samples[4], sm->temp_param.batt_temp_avg_samples[5],
@@ -1054,7 +1054,7 @@ static void calculate_average_temperature(struct sm_fg_chip *sm)
 	}
 
 skip_avg:
-	pr_info("temp_now = %d, averaged_avg_temp = %d\n",
+	pr_debug("temp_now = %d, averaged_avg_temp = %d\n",
 			sm->temp_param.batt_temp, sm->temp_param.batt_temp_avg);
 }
 #endif
@@ -1071,14 +1071,14 @@ static int _calculate_battery_temp_ex(struct sm_fg_chip *sm, u16 uval)
 #endif
 
 	if ((uval >= 0x8001) && (uval <= 0x823B)) {
-		pr_info("sp_range uval = 0x%x\n",uval);
+		pr_debug("sp_range uval = 0x%x\n",uval);
 		uval = 0x0000;
 	}
 
 	val = uval;
 
 #ifdef ENABLE_NTC_COMPENSATION_1
-	pr_info("ENABLE_NTC_COMPENSATION : val = 0x%x\n",val);
+	pr_debug("ENABLE_NTC_COMPENSATION : val = 0x%x\n",val);
 
 	len_meas_data = sizeof(tex_meas_uV)/sizeof(int);
 
@@ -1095,7 +1095,7 @@ static int _calculate_battery_temp_ex(struct sm_fg_chip *sm, u16 uval)
 
 	val = code_adc;
 
-	pr_info("ENABLE_NTC_COMPENSATION : val(code_adc) = 0x%x, temp_mv = %d, code_meas = %d, curr = %d, rtrace = %d\n", 
+	pr_debug("ENABLE_NTC_COMPENSATION : val(code_adc) = 0x%x, temp_mv = %d, code_meas = %d, curr = %d, rtrace = %d\n", 
 		val, temp_mv, code_meas, curr, rtrace);	
 #endif	
 	if (val >= sm->battery_temp_table[0]) {
@@ -1113,7 +1113,7 @@ static int _calculate_battery_temp_ex(struct sm_fg_chip *sm, u16 uval)
 		}
 	}
 
-	pr_info("uval = 0x%x, val = 0x%x, temp = %d\n",uval, val, temp);
+	pr_debug("uval = 0x%x, val = 0x%x, temp = %d\n",uval, val, temp);
 
 	return temp;		
 }
@@ -1128,7 +1128,7 @@ static int fg_read_temperature(struct sm_fg_chip *sm, enum sm_fg_temperature_typ
 	case TEMPERATURE_IN:	
 		ret = fg_read_word(sm, sm->regs[SM_FG_REG_TEMPERATURE_IN], &data);
 		if (ret < 0) {
-			pr_err("could not read temperature in , ret = %d\n", ret);
+			pr_debug("could not read temperature in , ret = %d\n", ret);
 			return ret;
 		} else {
 			/*integer bit*/
@@ -1136,12 +1136,12 @@ static int fg_read_temperature(struct sm_fg_chip *sm, enum sm_fg_temperature_typ
 			if (data & 0x8000)
 				temp *= -1;
 		}
-		pr_info("fg_read_temperature_in temp_in=%d\n", temp);
+		pr_debug("fg_read_temperature_in temp_in=%d\n", temp);
 		break;
 	case TEMPERATURE_EX:
 		ret = fg_read_word(sm, sm->regs[SM_FG_REG_TEMPERATURE_EX], &data);
 		if (ret < 0) {
-			pr_err("could not read temperature ex , ret = %d\n", ret);
+			pr_debug("could not read temperature ex , ret = %d\n", ret);
 			return ret;
 		} else {
 			temp = _calculate_battery_temp_ex(sm, data);
@@ -1149,12 +1149,12 @@ static int fg_read_temperature(struct sm_fg_chip *sm, enum sm_fg_temperature_typ
 #ifdef ENABLE_INIT_DELAY_TEMP		
 		if ((sm->en_init_delay_temp == 1) && (data == 0x0)) {
 			temp = 25;	
-			pr_info("fg_read_temperature_ex temp_ex=%d (en_init_delay_temp = [%d])\n", temp, sm->en_init_delay_temp);
+			pr_debug("fg_read_temperature_ex temp_ex=%d (en_init_delay_temp = [%d])\n", temp, sm->en_init_delay_temp);
 		} else {
-			pr_info("fg_read_temperature_ex temp_ex=%d (en_init_delay_temp = [%d])\n", temp, sm->en_init_delay_temp);
+			pr_debug("fg_read_temperature_ex temp_ex=%d (en_init_delay_temp = [%d])\n", temp, sm->en_init_delay_temp);
 		}
 #else
-		pr_info("fg_read_temperature_ex temp_ex=%d\n", temp);
+		pr_debug("fg_read_temperature_ex temp_ex=%d\n", temp);
 #endif
 
 #ifdef ENABLE_TEMP_AVG
@@ -1181,7 +1181,7 @@ static int fg_read_temperature(struct sm_fg_chip *sm, enum sm_fg_temperature_typ
 				POWER_SUPPLY_PROP_TEMP, &psp_temp);
 		}
 		temp = psp_temp.intval / 10;
-		pr_info("fg_read_temperature_3rd temp_3rd=%d\n", temp);
+		pr_debug("fg_read_temperature_3rd temp_3rd=%d\n", temp);
 		break;
 
 	default:
@@ -1202,7 +1202,7 @@ static int fg_read_volt(struct sm_fg_chip *sm)
 
 	ret = fg_read_word(sm, sm->regs[SM_FG_REG_VOLTAGE], &data);
 	if (ret < 0) {
-		pr_err("could not read voltage, ret = %d\n", ret);
+		pr_debug("could not read voltage, ret = %d\n", ret);
 		return ret;
 	}  else {
 		/* */
@@ -1236,7 +1236,7 @@ static int fg_get_cycle(struct sm_fg_chip *sm)
 	}
 
 
-	pr_err("cycle = %d(0x%x)\n",cycle, data);
+	pr_debug("cycle = %d(0x%x)\n",cycle, data);
 
 	return cycle;
 }
@@ -1277,7 +1277,7 @@ static int fg_get_batt_long_life_index_by_cv_voltage(struct sm_fg_chip *sm)
 	
 	sm->batt_cycle_index = cycle_index;
 	
-	pr_info("batt_cycle = (%d) / cycle_index= (%d)\n",cycle,cycle_index);
+	pr_debug("batt_cycle = (%d) / cycle_index= (%d)\n",cycle,cycle_index);
 
 	//cv_voltage index
 	if(est_cv_voltage == STEP0_MAX_SOC_CYCLE_CV_VOLTAGE)
@@ -1308,7 +1308,7 @@ static int fg_get_batt_long_life_index_by_cv_voltage(struct sm_fg_chip *sm)
 
 	sm->cv_voltage_index = cv_voltage_index;
 
-	pr_info("est_cv_voltage = (%d) / cv_voltage_index= (%d)\n",est_cv_voltage,cv_voltage_index);
+	pr_debug("est_cv_voltage = (%d) / cv_voltage_index= (%d)\n",est_cv_voltage,cv_voltage_index);
 	
 	return cv_voltage_index;
 }
@@ -1322,11 +1322,11 @@ static int fg_read_current(struct sm_fg_chip *sm)
 
 	ret = fg_read_word(sm, sm->regs[SM_FG_REG_CURRENT], &data);
 	if (ret < 0) {
-		pr_err("could not read current, ret = %d\n", ret);
+		pr_debug("could not read current, ret = %d\n", ret);
 		return ret;
 	} else {
 		if (sm->batt_rsns == -EINVAL) {
-			pr_err("could not read sm->batt_rsns, rsns = 10mohm\n");
+			pr_debug("could not read sm->batt_rsns, rsns = 10mohm\n");
 			rsns = 10;
 		} else {
 			sm->batt_rsns == 0 ? rsns = 5 : (rsns = sm->batt_rsns*10);
@@ -1352,7 +1352,7 @@ static int fg_read_fcc(struct sm_fg_chip *sm)
 
 	ret = fg_read_word(sm, sm->regs[SM_FG_REG_BAT_CAP], &data);
 	if (ret < 0) {
-		pr_err("could not read FCC, ret=%d\n", ret);
+		pr_debug("could not read FCC, ret=%d\n", ret);
 		return ret;
 	} else {
 		/* */
@@ -1373,7 +1373,7 @@ static int fg_read_rmc(struct sm_fg_chip *sm)
 
 	ret = fg_read_word(sm, FG_REG_RMC, &data);
 	if (ret < 0) {
-		pr_err("could not read RMC, ret=%d\n", ret);
+		pr_debug("could not read RMC, ret=%d\n", ret);
 		return ret;
 	} else {
 		/* */
@@ -1394,12 +1394,12 @@ static int fg_in_pro(struct i2c_client *client)
 
 	ret = fg_write_word(sm, 0x93, 0x0F00);
 	if (ret < 0) {
-		pr_err("Failed to write 0x93, ret = %d\n", ret);
+		pr_debug("Failed to write 0x93, ret = %d\n", ret);
 		return ret;
 	}
 
 	fg_read_word(sm, 0x93, &data);
-	pr_info("0x93 = 0x%x\n", data);
+	pr_debug("0x93 = 0x%x\n", data);
 
 	return 0;
 }
@@ -1412,11 +1412,11 @@ static int fg_reset(struct sm_fg_chip *sm)
 
     ret = fg_write_word(sm, sm->regs[SM_FG_REG_RESET], FG_SOFT_RESET);
 	if (ret < 0) {
-		pr_err("could not reset, ret=%d\n", ret);
+		pr_debug("could not reset, ret=%d\n", ret);
 		return ret;
 	}
 	sm->fg_reset_flag = 0;
-	pr_info("=== %s ===\n", __func__);
+	pr_debug("=== %s ===\n", __func__);
 
 	msleep(800);
 
@@ -1475,7 +1475,7 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 		ret = fg_read_word(sm, FG_REG_AGING_CTRL, &data);
 		if (data != (sm->aging_ctrl | 0x0C))
 		{
-			pr_info("%s: last rate control data 0x%x change to fast rate\n", __func__, data);
+			pr_debug("%s: last rate control data 0x%x change to fast rate\n", __func__, data);
 			ret = fg_write_word(sm, FG_REG_AGING_CTRL, sm->aging_ctrl | 0x0C);
 		}
 	}
@@ -1484,14 +1484,14 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 		ret = fg_read_word(sm, FG_REG_AGING_CTRL, &data);
 		if (data != sm->aging_ctrl)
 		{
-			pr_info("%s: last rate control data 0x%x change to normal rate\n", __func__, data);
+			pr_debug("%s: last rate control data 0x%x change to normal rate\n", __func__, data);
 			ret = fg_write_word(sm, FG_REG_AGING_CTRL, sm->aging_ctrl);
 		}
 	}
 
 	if (ret < 0) 
 	{
-		pr_err("could not control 0x%x, fg_temp_gap = %d, ret = %d, data = 0x%x \n", FG_REG_AGING_CTRL, fg_temp_gap, ret, data);
+		pr_debug("could not control 0x%x, fg_temp_gap = %d, ret = %d, data = 0x%x \n", FG_REG_AGING_CTRL, fg_temp_gap, ret, data);
 	}
 #endif
 
@@ -1509,14 +1509,14 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 					}
 					ret = fg_read_word(sm, FG_REG_RS_1, &data);
 					if (ret < 0) {
-						pr_err("could not read 0x%d, ret = %d\n", FG_REG_RS_1, ret);
+						pr_debug("could not read 0x%d, ret = %d\n", FG_REG_RS_1, ret);
 					}
 					else
 					{
 						if (data != ltim_value)
 						{
 							fg_write_word(sm, FG_REG_RS_1, ltim_value);
-							pr_info("%s: ltim_value value set 0x%x tem(%d) i(%d)\n", __func__, ltim_value, sm->batt_temp, sm->batt_curr);
+							pr_debug("%s: ltim_value value set 0x%x tem(%d) i(%d)\n", __func__, ltim_value, sm->batt_temp, sm->batt_curr);
 						}
 					}
 				}
@@ -1524,14 +1524,14 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 				{
 					ret = fg_read_word(sm, FG_REG_RS_1, &data);
 					if (ret < 0) {
-						pr_err("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
+						pr_debug("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
 					}
 					else
 					{
 						if (data != sm->rs_value[1])
 						{
 							fg_write_word(sm, FG_REG_RS_1, sm->rs_value[1]);
-							pr_info("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
+							pr_debug("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
 						}
 					}
 				}
@@ -1540,14 +1540,14 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 			{
 				ret = fg_read_word(sm, FG_REG_RS_1, &data);
 				if (ret < 0) {
-					pr_err("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
+					pr_debug("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
 				}
 				else
 				{
 					if (data != sm->rs_value[1])
 					{
 						fg_write_word(sm, FG_REG_RS_1, sm->rs_value[1]);
-						pr_info("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
+						pr_debug("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
 					}
 				}
 			}
@@ -1559,7 +1559,7 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 			}
 			ret = fg_read_word(sm, FG_REG_RS_3, &data);
 			if (ret < 0) {
-				pr_err("could not read , ret = %d\n", ret);
+				pr_debug("could not read , ret = %d\n", ret);
 			}
 			else
 			{
@@ -1567,7 +1567,7 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 				{
 					fg_write_word(sm, FG_REG_RS_3, hminman_value);
 					fg_write_word(sm, FG_REG_RS_0, hminman_value+2);
-					pr_info("%s: hminman value set 0x%x tem(%d) i(%d)\n", __func__, hminman_value, sm->batt_temp, sm->batt_curr);
+					pr_debug("%s: hminman value set 0x%x tem(%d) i(%d)\n", __func__, hminman_value, sm->batt_temp, sm->batt_curr);
 				}
 			}
 		}
@@ -1575,7 +1575,7 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 		{
 			ret = fg_read_word(sm, FG_REG_RS_3, &data);
 			if (ret < 0) {
-				pr_err("could not read , ret = %d\n", ret);
+				pr_debug("could not read , ret = %d\n", ret);
 			}
 			else
 			{
@@ -1583,20 +1583,20 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 				{
 					fg_write_word(sm, FG_REG_RS_3, sm->rs_value[3]);
 					fg_write_word(sm, FG_REG_RS_0, sm->rs_value[0]);
-					pr_info("%s: hminman value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[3], sm->batt_temp);
+					pr_debug("%s: hminman value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[3], sm->batt_temp);
 				}
 			}
 #ifdef ENABLE_LTIM_ACT
 			ret = fg_read_word(sm, FG_REG_RS_1, &data);
 			if (ret < 0) {
-				pr_err("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
+				pr_debug("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
 			}
 			else
 			{
 				if (data != sm->rs_value[1])
 				{
 					fg_write_word(sm, FG_REG_RS_1, sm->rs_value[1]);
-					pr_info("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
+					pr_debug("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
 				}
 			}
 #endif
@@ -1606,7 +1606,7 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 	{
 		ret = fg_read_word(sm, FG_REG_RS_3, &data);
 		if (ret < 0) {
-			pr_err("could not read 0x%x, ret = %d\n", FG_REG_RS_3, ret);
+			pr_debug("could not read 0x%x, ret = %d\n", FG_REG_RS_3, ret);
 		}
 		else
 		{
@@ -1614,20 +1614,20 @@ static void fg_tembase_zdscon(struct sm_fg_chip *sm)
 			{
 				fg_write_word(sm, FG_REG_RS_3, sm->rs_value[3]);
 				fg_write_word(sm, FG_REG_RS_0, sm->rs_value[0]);
-				pr_info("%s: hminman value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[3], sm->batt_temp);
+				pr_debug("%s: hminman value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[3], sm->batt_temp);
 			}
 		}
 #ifdef ENABLE_LTIM_ACT
 		ret = fg_read_word(sm, FG_REG_RS_1, &data);
 		if (ret < 0) {
-			pr_err("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
+			pr_debug("could not read 0x%x, ret = %d\n", FG_REG_RS_1, ret);
 		}
 		else
 		{
 			if (data != sm->rs_value[1])
 			{
 				fg_write_word(sm, FG_REG_RS_1, sm->rs_value[1]);
-				pr_info("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
+				pr_debug("%s: ltimfactor value restore 0x%x -> 0x%x tem(%d)\n", __func__, data, sm->rs_value[1], sm->batt_temp);
 			}
 		}
 #endif
@@ -1642,12 +1642,12 @@ static void fg_vbatocv_check(struct sm_fg_chip *sm)
 	int ret = 0;
 	u16 data = 0;	
 
-	pr_info("sm->batt_curr (%d), sm->is_charging (%d), sm->top_off (%d), sm->batt_soc (%d), sm->topoff_margin (%d)\n", 
+	pr_debug("sm->batt_curr (%d), sm->is_charging (%d), sm->top_off (%d), sm->batt_soc (%d), sm->topoff_margin (%d)\n", 
 			sm->batt_curr, sm->is_charging, sm->top_off, sm->batt_soc, sm->topoff_margin);
 
 	ret = fg_read_word(sm, FG_REG_RS_0, &data);
 	if (ret < 0) {
-		pr_err("could not read , ret = %d\n", ret);
+		pr_debug("could not read , ret = %d\n", ret);
 	}
 
 #ifdef ENABLE_VLCM_MODE
@@ -1663,7 +1663,7 @@ static void fg_vbatocv_check(struct sm_fg_chip *sm)
 			sm->iocv_error_count ++;
 		}
 
-		pr_info("sm5602 FG iocv_error_count (%d)\n", sm->iocv_error_count);
+		pr_debug("sm5602 FG iocv_error_count (%d)\n", sm->iocv_error_count);
 
 		if(sm->iocv_error_count > 5)
 			sm->iocv_error_count = 6;
@@ -1689,7 +1689,7 @@ static void fg_vbatocv_check(struct sm_fg_chip *sm)
 
 	if(sm->iocv_error_count > 5)
 	{
-		pr_info("p_v - v = (%d)\n", sm->p_batt_voltage - sm->batt_volt);
+		pr_debug("p_v - v = (%d)\n", sm->p_batt_voltage - sm->batt_volt);
 		if(abs(sm->p_batt_voltage - sm->batt_volt)>15)
 		{
 			sm->iocv_error_count = 0;
@@ -1697,7 +1697,7 @@ static void fg_vbatocv_check(struct sm_fg_chip *sm)
 		else
 		{
 			fg_write_word(sm, FG_REG_RS_2, data);
-			pr_info("mode change to RS m mode 0x%x\n", data);
+			pr_debug("mode change to RS m mode 0x%x\n", data);
 		}
 	}
 	else
@@ -1711,17 +1711,17 @@ static void fg_vbatocv_check(struct sm_fg_chip *sm)
 				(sm->n_tem_poff - sm->n_tem_poff_offset)))
 			{
 				fg_write_word(sm, FG_REG_RS_2, data>>1);
-				pr_info("mode change to normal tem RS m mode 0x%x\n", data>>1);
+				pr_debug("mode change to normal tem RS m mode 0x%x\n", data>>1);
 			}
 			else
 			{
 				fg_write_word(sm, FG_REG_RS_2, data);
-				pr_info("mode change to normal tem RS m mode 0x%x\n", data);
+				pr_debug("mode change to normal tem RS m mode 0x%x\n", data);
 			}
 		}
 		else
 		{
-			pr_info("mode change to RS a mode\n");
+			pr_debug("mode change to RS a mode\n");
 
 			fg_write_word(sm, FG_REG_RS_2, sm->rs_value[2]);
 		}
@@ -1796,10 +1796,10 @@ static int fg_cal_carc (struct sm_fg_chip *sm)
 
 	ret = fg_write_word(sm, FG_REG_CURR_IN_OFFSET, temp_curr_offset);
 	if (ret < 0) {
-		pr_err("Failed to write CURR_IN_OFFSET, ret = %d\n", ret);
+		pr_debug("Failed to write CURR_IN_OFFSET, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_err("CURR_IN_OFFSET [0x%x] = 0x%x\n", FG_REG_CURR_IN_OFFSET, temp_curr_offset);
+		pr_debug("CURR_IN_OFFSET [0x%x] = 0x%x\n", FG_REG_CURR_IN_OFFSET, temp_curr_offset);
 	}
 
 	n_curr_cal = (sm->curr_slope & 0xFF00)>>8;
@@ -1819,7 +1819,7 @@ static int fg_cal_carc (struct sm_fg_chip *sm)
 	p_curr_cal = p_curr_cal + (p_fg_delta_cal);
 	n_curr_cal = n_curr_cal + (n_fg_delta_cal);
 
-	pr_info("<%d %d %d %d %d %d %d %d %d %d>, temp_fg = %d ,p_curr_cal = 0x%x, n_curr_cal = 0x%x, "
+	pr_debug("<%d %d %d %d %d %d %d %d %d %d>, temp_fg = %d ,p_curr_cal = 0x%x, n_curr_cal = 0x%x, "
 		"batt_temp = %d\n",	
 		sm->en_high_fg_temp_cal,
 		sm->high_fg_temp_p_cal_denom, sm->high_fg_temp_p_cal_fact, 
@@ -1854,7 +1854,7 @@ static int fg_cal_carc (struct sm_fg_chip *sm)
 		}
 		p_curr_cal = p_curr_cal + (p_delta_cal);
 		n_curr_cal = n_curr_cal + (p_delta_cal);
-		pr_info("%s: HCIC_ACT i_%d, p_curr_cal = 0x%x, n_curr_cal = 0x%x\n", __func__, sm->batt_curr, p_curr_cal, n_curr_cal);
+		pr_debug("%s: HCIC_ACT i_%d, p_curr_cal = 0x%x, n_curr_cal = 0x%x\n", __func__, sm->batt_curr, p_curr_cal, n_curr_cal);
 	}
 #endif
 
@@ -1862,13 +1862,13 @@ static int fg_cal_carc (struct sm_fg_chip *sm)
 
 	ret = fg_write_word(sm, FG_REG_CURR_IN_SLOPE, curr_cal);
 	if (ret < 0) {
-		pr_err("Failed to write CURR_IN_SLOPE, ret = %d\n", ret);
+		pr_debug("Failed to write CURR_IN_SLOPE, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_err("write CURR_IN_SLOPE [0x%x] = 0x%x\n", FG_REG_CURR_IN_SLOPE, curr_cal);
+		pr_debug("write CURR_IN_SLOPE [0x%x] = 0x%x\n", FG_REG_CURR_IN_SLOPE, curr_cal);
 	}
 
-	pr_info("<%d %d %d %d %d %d %d %d %d %d>, "
+	pr_debug("<%d %d %d %d %d %d %d %d %d %d>, "
 		"p_curr_cal = 0x%x, n_curr_cal = 0x%x, curr_cal = 0x%x\n",	
 		sm->en_high_temp_cal,
 		sm->high_temp_p_cal_denom, sm->high_temp_p_cal_fact, 
@@ -1880,26 +1880,26 @@ static int fg_cal_carc (struct sm_fg_chip *sm)
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_VOL_COMP], sm->rpara);
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_VOL_COMP, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_VOL_COMP, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_err("write SM_FG_REG_VOL_COMP [0x%x] = 0x%x\n", sm->regs[SM_FG_REG_VOL_COMP], sm->rpara);
+		pr_debug("write SM_FG_REG_VOL_COMP [0x%x] = 0x%x\n", sm->regs[SM_FG_REG_VOL_COMP], sm->rpara);
 	}
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_CURR_OFFSET], sm->curr_voffset);
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_CURR_OFFSET, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_CURR_OFFSET, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_err("write SM_FG_REG_CURR_OFFSET [0x%x] = 0x%x\n", FG_REG_CURR_IN_SLOPE, sm->curr_voffset);
+		pr_debug("write SM_FG_REG_CURR_OFFSET [0x%x] = 0x%x\n", FG_REG_CURR_IN_SLOPE, sm->curr_voffset);
 	}
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_CURR_SLOPE], sm->curr_vslope);
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_CURR_SLOPE, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_CURR_SLOPE, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_err("write SM_FG_REG_CURR_SLOPE [0x%x] = 0x%x\n", SM_FG_REG_CURR_SLOPE, sm->curr_vslope);
+		pr_debug("write SM_FG_REG_CURR_SLOPE [0x%x] = 0x%x\n", SM_FG_REG_CURR_SLOPE, sm->curr_vslope);
 	}
 
 	ret |= fg_read_word(sm, 0x06, &data[0]);
@@ -1913,10 +1913,10 @@ static int fg_cal_carc (struct sm_fg_chip *sm)
 	ret |= fg_read_word(sm, 0x93, &data[8]);
 	ret |= fg_read_word(sm, 0x9C, &data[9]);	
 	if (ret < 0) {
-		pr_err("could not read , ret = %d\n", ret);
+		pr_debug("could not read , ret = %d\n", ret);
 		return ret;
 	} else
-		pr_info("0x06=0x%x, 0x1E=0x%x, 0x28=0x%x, 0x80=0x%x, 0x83=0x%x, 0x84=0x%x, 0x86=0x%x, 0x87=0x%x, 0x93=0x%x, 0x9C=0x%x\n",
+		pr_debug("0x06=0x%x, 0x1E=0x%x, 0x28=0x%x, 0x80=0x%x, 0x83=0x%x, 0x84=0x%x, 0x86=0x%x, 0x87=0x%x, 0x93=0x%x, 0x9C=0x%x\n",
 			data[0], data[1], data[2], data[3], data[4], data[5], data[6], data[7], data[8], data[9]);
 
 	return 1;
@@ -2123,19 +2123,19 @@ static int fg_get_property(struct power_supply *psy, enum power_supply_property 
 		if ((sm->p_report_soc < 100) && (val->intval > 99)) {
 			if ((abs((sm->batt_curr + sm->p_batt_current)/2) > (sm->top_off+sm->topoff_margin)) && (sm->is_charging)) {
 				val->intval = val->intval - WAIT_SOC_GAP;
-				pr_info("soc wait for full chg - %d %d %d %d %d\n",sm->p_batt_current, sm->batt_curr, sm->top_off, sm->topoff_margin, sm->is_charging);
+				pr_debug("soc wait for full chg - %d %d %d %d %d\n",sm->p_batt_current, sm->batt_curr, sm->top_off, sm->topoff_margin, sm->is_charging);
 			}
 		}
 #endif
 
-		pr_info("sm->batt_ui_soc: %d, val->intval: %d\n", sm->batt_ui_soc, val->intval);
+		pr_debug("sm->batt_ui_soc: %d, val->intval: %d\n", sm->batt_ui_soc, val->intval);
 		mutex_unlock(&sm->data_lock);
 #ifdef SHUTDOWN_DELAY		
 		if (sm->shutdown_delay_enable) {
 			//Under 1%
 			if (val->intval == 0) {
 				vbat_mv = fg_read_volt(sm);
-				pr_info("vbat_mv: %d, is_charging: %d, shutdown_delay: %d",
+				pr_debug("vbat_mv: %d, is_charging: %d, shutdown_delay: %d",
 					vbat_mv, sm->is_charging, sm->shutdown_delay);
 				if (sm->is_charging && sm->shutdown_delay) {
 					sm->shutdown_delay = false;
@@ -2167,7 +2167,7 @@ static int fg_get_property(struct power_supply *psy, enum power_supply_property 
 					}
 					// Case 'sm->en_delay_soc_zero == 0'&& 'sm->recover_delay_soc_zero == 0' is '0'
 				} else if (sm->en_delay_soc_zero == 1) {
-					pr_info("DELAY SOC Zero Working sm->en_delay_soc_zero (%d), sm->shutdown_delay (%d), sm->recover_delay_soc_zero (%d)",
+					pr_debug("DELAY SOC Zero Working sm->en_delay_soc_zero (%d), sm->shutdown_delay (%d), sm->recover_delay_soc_zero (%d)",
 					sm->en_delay_soc_zero, sm->shutdown_delay, sm->recover_delay_soc_zero);
 					val->intval = 1;
 				}
@@ -2175,12 +2175,12 @@ static int fg_get_property(struct power_supply *psy, enum power_supply_property 
 					sm->en_delay_soc_zero = 0;
 					sm->recover_delay_soc_zero = 1;
 					cancel_delayed_work_sync(&sm->delay_soc_zero_work);
-					pr_info("DELAY SOC Zero Stoped sm->en_delay_soc_zero (%d), sm->shutdown_delay (%d) sm->recover_delay_soc_zero (%d)",
+					pr_debug("DELAY SOC Zero Stoped sm->en_delay_soc_zero (%d), sm->shutdown_delay (%d) sm->recover_delay_soc_zero (%d)",
 					sm->en_delay_soc_zero, sm->shutdown_delay, sm->recover_delay_soc_zero);
 			}
 #endif			
 			if (last_shutdown_delay != sm->shutdown_delay) {
-				pr_info("last_shutdown_delay (%d), sm->shutdown_delay (%d)",
+				pr_debug("last_shutdown_delay (%d), sm->shutdown_delay (%d)",
 					last_shutdown_delay, sm->shutdown_delay);
 				last_shutdown_delay = sm->shutdown_delay;
 				if (sm->batt_psy) {
@@ -2391,7 +2391,7 @@ static int fg_dump_debug(struct sm_fg_chip *sm)
 	for (i = 0; i < ARRAY_SIZE(fg_dump_regs); i++) {
 		ret = fg_read_word(sm, fg_dump_regs[i], &val);
 		if (!ret)
-			pr_info("Reg[0x%02X] = 0x%02X\n",
+			pr_debug("Reg[0x%02X] = 0x%02X\n",
 						fg_dump_regs[i], val);
 	}
 	return 0;
@@ -2514,7 +2514,7 @@ static void calculate_average_current(struct sm_fg_chip *sm)
 	}
 
 unchanged:
-	pr_info("current_now_ma = %d, averaged_iavg_ma = %d\n",
+	pr_debug("current_now_ma = %d, averaged_iavg_ma = %d\n",
 			sm->param.batt_ma, sm->param.batt_ma_avg);
 }
 
@@ -2568,7 +2568,7 @@ static void fg_soc_smooth_tracking(struct sm_fg_chip *sm)
 	soc_changed = min(1, delta_time);
 	soc_changed = soc_changed *10; //SOC Changed rate 0.x~1.0%
 
-	pr_info("soc:%d, last_soc:%d, raw_soc:%d, update_now:%d, batt_ma:%d, time_since_last_change_sec:%d, soc_changed:%d, sm->charge_full:%d\n",
+	pr_debug("soc:%d, last_soc:%d, raw_soc:%d, update_now:%d, batt_ma:%d, time_since_last_change_sec:%d, soc_changed:%d, sm->charge_full:%d\n",
 			sm->param.batt_soc, last_batt_soc, sm->param.batt_raw_soc, sm->param.update_now,
 			sm->param.batt_ma, time_since_last_change_sec,soc_changed, sm->charge_full);
 
@@ -2669,29 +2669,29 @@ static void sm5602_table_error_check(struct sm_fg_chip *sm)
 					}
 					else {
 						err_flag = true;
-						pr_info("err_true.. ref ocv = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[0][data], data, soc, ocv, qest);
+						pr_debug("err_true.. ref ocv = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[0][data], data, soc, ocv, qest);
 					}
 				}
 				else {
 					err_flag = true;
-					pr_info("err_true.. ref soc = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[1][data], data, soc, ocv, qest);
+					pr_debug("err_true.. ref soc = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[1][data], data, soc, ocv, qest);
 				}
 
 				if(!err_flag) {
 					if (qest > (sm->cap + (sm->cap/100))) {
-						pr_info("err_true.. ref soc = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[1][data], data, soc, ocv, qest);
+						pr_debug("err_true.. ref soc = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[1][data], data, soc, ocv, qest);
 						err_flag = true;
 					}
 				}
 			}
 			else {
-				pr_info("state is zero, ref ocv = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[0][data], data, soc, ocv, qest);
+				pr_debug("state is zero, ref ocv = 0x%x, data = 0x%x, soc = 0x%x, ocv = 0x%x, qest = 0x%x\n", sm->battery_table[0][data], data, soc, ocv, qest);
 			}
 		}
 	}
 
 	if(err_flag) {
-		pr_err("sm5602_table_error_check err_flag true,do reset\n", err_flag);
+		pr_err("sm5602_table_error_check err_flag=%d true,do reset\n", err_flag);
 		fg_reset(sm);
 		mutex_lock(&sm->data_lock);
 		fg_reg_init(sm->client);
@@ -2716,12 +2716,12 @@ static void fg_refresh_status(struct sm_fg_chip *sm)
 
 	fg_read_status(sm);
 
-	pr_info("batt_present=%d", sm->batt_present);
+	pr_debug("batt_present=%d", sm->batt_present);
 
 	if (!last_batt_inserted && sm->batt_present) {/* battery inserted */
-		pr_info("Battery inserted\n");
+		pr_debug("Battery inserted\n");
 	} else if (last_batt_inserted && !sm->batt_present) {/* battery removed */
-		pr_info("Battery removed\n");
+		pr_debug("Battery removed\n");
 		sm->batt_soc	= -ENODATA;
 		sm->batt_fcc	= -ENODATA;
 		sm->batt_volt	= -ENODATA;
@@ -2757,7 +2757,7 @@ static void fg_refresh_status(struct sm_fg_chip *sm)
 		//	power_supply_changed(sm->fg_psy);
 		//}
 		
-		pr_info(">>>>UISOC: %d,RSOC:%d, Volt:%d, Current:%d, Temperature:%d, OCV:%d, RMC:%d\n",
+		pr_debug(">>>>UISOC: %d,RSOC:%d, Volt:%d, Current:%d, Temperature:%d, OCV:%d, RMC:%d\n",
 			sm->batt_ui_soc, sm->batt_soc, sm->batt_volt, sm->batt_curr, sm->batt_temp, sm->batt_ocv, sm->batt_rmc);
 			
 #ifdef SOC_SMOOTH_TRACKING		
@@ -2804,7 +2804,7 @@ static void fg_refresh_status(struct sm_fg_chip *sm)
 		
 		if(sm->q_max_now != sm->q_max_table[sm->cv_voltage_index])
 		{
-			pr_info("START RESET for change to FG Table\n");
+			pr_debug("START RESET for change to FG Table\n");
 			fg_reset(sm);
 			mutex_lock(&sm->data_lock);
 			fg_reg_init(sm->client);
@@ -2844,7 +2844,7 @@ static void fg_init_delay_temp_workfunc(struct work_struct *work)
 								init_delay_temp_work.work);
 	sm->en_init_delay_temp = 0;
 	
-	pr_info("Disable init delay temperatue work : en_init_delay_temp : [%x]\n", sm->en_init_delay_temp);
+	pr_debug("Disable init delay temperatue work : en_init_delay_temp : [%x]\n", sm->en_init_delay_temp);
 }
 #endif
 
@@ -2855,7 +2855,7 @@ static void fg_delay_soc_zero_workfunc(struct work_struct *work)
 								delay_soc_zero_work.work);
 	sm->en_delay_soc_zero = 0;
 	
-	pr_info("Disable  delay soc zero work : en_delay_soc_zero : [%x]\n", sm->en_delay_soc_zero);
+	pr_debug("Disable  delay soc zero work : en_delay_soc_zero : [%x]\n", sm->en_delay_soc_zero);
 }
 #endif
 
@@ -2874,7 +2874,7 @@ static bool fg_check_reg_init_need(struct i2c_client *client)
 			pr_err("Failed to read param_ctrl unlock, ret = %d\n", ret);
 			return ret;
 	} else {
-		pr_info("FG_OP_STATUS = 0x%x\n", data);	
+		pr_debug("FG_OP_STATUS = 0x%x\n", data);	
 
 		ret = fg_read_word(sm, FG_PARAM_VERION, &param_ver);
 		if (ret < 0) {
@@ -2882,18 +2882,18 @@ static bool fg_check_reg_init_need(struct i2c_client *client)
 				return ret;
 		} 
 
-		pr_info("param_ver = 0x%x, common_param_version = 0x%x, battery_param_version = 0x%x\n", param_ver, sm->common_param_version, sm->battery_param_version);
+		pr_debug("param_ver = 0x%x, common_param_version = 0x%x, battery_param_version = 0x%x\n", param_ver, sm->common_param_version, sm->battery_param_version);
 
 		if ((((param_ver & COMMON_PARAM_MASK) >> COMMON_PARAM_SHIFT) >= sm->common_param_version) 
 			&& ((param_ver & BATTERY_PARAM_MASK) >= sm->battery_param_version)) {
 
 			if ((data & INIT_CHECK_MASK) == DISABLE_RE_INIT) {
-				pr_info("SM_FG_REG_FG_OP_STATUS : 0x%x , return FALSE NO init need\n", data);
+				pr_debug("SM_FG_REG_FG_OP_STATUS : 0x%x , return FALSE NO init need\n", data);
 				return 0;
 			}
 			else
 			{
-				pr_info("SM_FG_REG_FG_OP_STATUS : 0x%x , return TRUE init need!!!!\n", data);
+				pr_debug("SM_FG_REG_FG_OP_STATUS : 0x%x , return TRUE init need!!!!\n", data);
 				return 1;
 			}
 		}
@@ -2918,17 +2918,17 @@ static bool fg_check_reg_init_need(struct i2c_client *client)
 				}
 				// Step3. If Step1 was charging-on, turn on charger.
 				
-				pr_info("SM_FG_REG_FG_OP_STATUS : 0x%x , return TRUE init need because diff_ver SW reset!!!!\n", data);
+				pr_debug("SM_FG_REG_FG_OP_STATUS : 0x%x , return TRUE init need because diff_ver SW reset!!!!\n", data);
 				return 1;
 
 			}
 			else if((data & INIT_CHECK_MASK) != DISABLE_RE_INIT){
-				pr_info("SM_FG_REG_FG_OP_STATUS : 0x%x , return TRUE init need!!!!\n", data);
+				pr_debug("SM_FG_REG_FG_OP_STATUS : 0x%x , return TRUE init need!!!!\n", data);
 				return 1;
 			}
                   	else {
                           	sm->table_check_flag = false;
-				pr_info("SM_FG_REG_FG_OP_STATUS : 0x%x , return FALSE  no init need!!!!\n", data);
+				pr_debug("SM_FG_REG_FG_OP_STATUS : 0x%x , return FALSE  no init need!!!!\n", data);
 				return 0;
 			}
 		}
@@ -2960,7 +2960,7 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 		pr_err("Failed to read FG_REG_END_V_IDX, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("iocv_status_read = addr : 0x%x , data : 0x%x\n", FG_REG_END_V_IDX, data);
+		pr_debug("iocv_status_read = addr : 0x%x , data : 0x%x\n", FG_REG_END_V_IDX, data);
 	}
 
 	if((data & 0x0010) == 0x0000)
@@ -2975,7 +2975,7 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
     }
     else if (roop_max < 3)
     {
-        pr_info("iocv buffer count is too small, ret : 0x%x\n",ret);
+        pr_debug("iocv buffer count is too small, ret : 0x%x\n",ret);
         lb_v_set = ((fg_read_volt(sm)<<8)/125);
         lb_i_set = ((fg_read_current(sm)<<8)/125);
         ret = lb_v_set;
@@ -2983,19 +2983,19 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
         if (((lb_v_set < IOCV_MAX_ADJ_LEVEL) && (lb_v_set > IOCV_MIN_ADJ_LEVEL)) && ((abs(lb_i_set) < IOCI_MAX_ADJ_LEVEL) && (abs(lb_i_set) > IOCI_MIN_ADJ_LEVEL)))
         {
             ret = ret - (((lb_i_set * IOCV_I_SLOPE) + IOCV_I_OFFSET) / 1000);
-            pr_info("first boot vbat-soc adjust 1st_v=0x%x, 2nd_v=0x%x, all_i=0x%x\n", lb_v_set, ret, lb_i_set);
+            pr_debug("first boot vbat-soc adjust 1st_v=0x%x, 2nd_v=0x%x, all_i=0x%x\n", lb_v_set, ret, lb_i_set);
         }
 #endif
-        pr_info("iocv ret=%d, table=%d \n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
+        pr_debug("iocv ret=%d, table=%d \n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
         if(ret > sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1])
         {
-            pr_info("iocv ret change hex 0x%x -> 0x%x ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
-            pr_info("iocv ret change dec %d -> %d ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
+            pr_debug("iocv ret change hex 0x%x -> 0x%x ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
+            pr_debug("iocv ret change dec %d -> %d ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
             ret = sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1];
         }
         else if(ret < sm->battery_table[BATTERY_TABLE0][0])
         {
-            pr_info("iocv ret change 0x%x -> 0x%x \n", ret, (sm->battery_table[BATTERY_TABLE0][0] + 0x10));
+            pr_debug("iocv ret change 0x%x -> 0x%x \n", ret, (sm->battery_table[BATTERY_TABLE0][0] + 0x10));
             ret = sm->battery_table[BATTERY_TABLE0][0] + 0x10;
         }
 
@@ -3008,7 +3008,7 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 		//ret = fg_read_word(sm, i, &v_ret);
 		ret = fg_write_word(sm, 0x8C, i);
 		if (ret < 0) {
-			pr_err("Failed to write 0x8C, %d ret = %d\n", i, ret);
+			pr_debug("Failed to write 0x8C, %d ret = %d\n", i, ret);
 			return ret;
 		}
 		msleep(15); //15mS delay 		
@@ -3021,12 +3021,12 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 			pr_err("Failed to read 0x%x, ret = %d\n",i, ret);
 			return ret;
 		}
-		pr_info("iocv read = addr : 0x%x , data : 0x%x\n", i, v_ret);
+		pr_debug("iocv read = addr : 0x%x , data : 0x%x\n", i, v_ret);
 		
 		//ret = fg_read_word(sm, i+0x10, &i_ret);
 		ret = fg_write_word(sm, 0x8C, i+0x10);
 		if (ret < 0) {
-			pr_err("Failed to write 0x8C, %d ret = %d\n", i+0x10, ret);
+			pr_debug("Failed to write 0x8C, %d ret = %d\n", i+0x10, ret);
 			return ret;
 		}
 		msleep(15); //15mS delay 		
@@ -3039,7 +3039,7 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 			pr_err("Failed to read 0x%x, ret = %d\n",i, ret);
 			return ret;
 		}
-		pr_info("ioci read = addr : 0x%x , data : 0x%x\n", i+0x10, i_ret);
+		pr_debug("ioci read = addr : 0x%x , data : 0x%x\n", i+0x10, i_ret);
 
 		if((i_ret&0x4000) == 0x4000)
 		{
@@ -3176,9 +3176,9 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 	}
     i_offset = i_offset | i_offset<<8;
 
-	pr_info("iocv_l_max=0x%x, iocv_l_min=0x%x, iocv_l_avg=0x%x, lb_v_set=0x%x, roop_max=%d \n",
+	pr_debug("iocv_l_max=0x%x, iocv_l_min=0x%x, iocv_l_avg=0x%x, lb_v_set=0x%x, roop_max=%d \n",
 			v_max, v_min, lb_v_avg, lb_v_set, roop_max);
-	pr_info("ioci_l_max=0x%x, ioci_l_min=0x%x, ioci_l_avg=0x%x, lb_i_set=0x%x, i_offset=0x%x, sign_i_offset=%d\n",
+	pr_debug("ioci_l_max=0x%x, ioci_l_min=0x%x, ioci_l_avg=0x%x, lb_i_set=0x%x, i_offset=0x%x, sign_i_offset=%d\n",
 			i_max, i_min, lb_i_avg, lb_i_set, i_offset, sign_i_offset);
 
 	if(!only_lb)
@@ -3190,7 +3190,7 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 			//ret = fg_read_word(sm, i, &v_ret);
 			ret = fg_write_word(sm, 0x8C, i);
 			if (ret < 0) {
-				pr_err("Failed to write 0x8C, %d ret = %d\n", i, ret);
+				pr_debug("Failed to write 0x8C, %d ret = %d\n", i, ret);
 				return ret;
 			}
 			msleep(15); //15mS delay 		
@@ -3206,7 +3206,7 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 			//ret = fg_read_word(sm, i+0x10, &i_ret);
 			ret = fg_write_word(sm, 0x8C, i+0x10);
 			if (ret < 0) {
-				pr_err("Failed to write 0x8C, %d ret = %d\n", i+0x10, ret);
+				pr_debug("Failed to write 0x8C, %d ret = %d\n", i+0x10, ret);
 				return ret;
 			}
 			msleep(15); //15mS delay 		
@@ -3374,15 +3374,15 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 			}
 		}
 
-		pr_info("iocv_c_max=0x%x, iocv_c_min=0x%x, iocv_c_avg=0x%x, cb_v_set=0x%x, cb_last_index=%d\n",
+		pr_debug("iocv_c_max=0x%x, iocv_c_min=0x%x, iocv_c_avg=0x%x, cb_v_set=0x%x, cb_last_index=%d\n",
 				v_max, v_min, cb_v_avg, cb_v_set, cb_last_index);
-		pr_info("ioci_c_max=0x%x, ioci_c_min=0x%x, ioci_c_avg=0x%x, cb_i_set=0x%x, i_offset=0x%x, sign_i_offset=%d\n",
+		pr_debug("ioci_c_max=0x%x, ioci_c_min=0x%x, ioci_c_avg=0x%x, cb_i_set=0x%x, i_offset=0x%x, sign_i_offset=%d\n",
 				i_max, i_min, cb_i_avg, cb_i_set, i_offset, sign_i_offset);
 
 	}
 
     /* final set */
-	pr_info("cb_i_set=%d, i_vset_margin=%d, only_lb=%d\n", cb_i_set, i_vset_margin, only_lb);
+	pr_debug("cb_i_set=%d, i_vset_margin=%d, only_lb=%d\n", cb_i_set, i_vset_margin, only_lb);
 	if (only_lb) 
 	{
 		ret = MAXVAL(lb_v_set, cb_i_n_v_max);
@@ -3399,20 +3399,20 @@ static int fg_calculate_iocv(struct sm_fg_chip *sm)
 	{
 		cb_v_set = ret;
 		ret = ret - (((cb_i_set * IOCV_I_SLOPE) + IOCV_I_OFFSET) / 1000);
-		pr_info("first boot vbat-soc adjust 1st_v=0x%x, 2nd_v=0x%x, all_i=0x%x\n", cb_v_set, ret, cb_i_set);
+		pr_debug("first boot vbat-soc adjust 1st_v=0x%x, 2nd_v=0x%x, all_i=0x%x\n", cb_v_set, ret, cb_i_set);
 	}
 #endif
 
-    pr_info("iocv ret=%d, table=%d \n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
+    pr_debug("iocv ret=%d, table=%d \n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
     if(ret > sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1])
     {
-        pr_info("iocv ret change hex 0x%x -> 0x%x ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
-	    pr_info("iocv ret change dec %d -> %d ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
+        pr_debug("iocv ret change hex 0x%x -> 0x%x ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
+	    pr_debug("iocv ret change dec %d -> %d ret is big than table data\n",ret, sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1]);
         ret = sm->battery_table[BATTERY_TABLE0][FG_TABLE_LEN-1];
     }
     else if(ret < sm->battery_table[BATTERY_TABLE0][0])
     {
-        pr_info("iocv ret change 0x%x -> 0x%x \n", ret, (sm->battery_table[BATTERY_TABLE0][0] + 0x10));
+        pr_debug("iocv ret change 0x%x -> 0x%x \n", ret, (sm->battery_table[BATTERY_TABLE0][0] + 0x10));
         ret = sm->battery_table[BATTERY_TABLE0][0] + 0x10;
     }
 
@@ -3428,15 +3428,15 @@ static bool fg_reg_init(struct i2c_client *client)
 #ifdef ENABLE_INSPECTION_TABLE	
 	int k, m = 0;
 #endif
-	pr_info("sm5602_fg_reg_init START!!\n");
+	pr_debug("sm5602_fg_reg_init START!!\n");
 
 	do {		
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_PARAM_CTRL], (FG_PARAM_UNLOCK_CODE | ((sm->battery_table_num & 0x0003) << 6) | (FG_TABLE_LEN-1)));
 		if (ret < 0) {
-			pr_err("Failed to write param_ctrl unlock, ret = %d\n", ret);
+			pr_debug("Failed to write param_ctrl unlock, ret = %d\n", ret);
 			return ret;
 		} else {
-			pr_info("Param Unlock\n");
+			pr_debug("Param Unlock\n");
 		}
 		//msleep(3);
 		msleep(60);
@@ -3444,7 +3444,7 @@ static bool fg_reg_init(struct i2c_client *client)
 		if (ret < 0){
 			pr_err("Failed to read FG_OP_STATUS, ret = %d\n", ret);	
 		} else {
-			pr_info(" FG_OP_STATUS = 0x%x\n", data);
+			pr_debug(" FG_OP_STATUS = 0x%x\n", data);
 		}
 		cnt++;
 
@@ -3469,37 +3469,37 @@ static bool fg_reg_init(struct i2c_client *client)
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_CNTL], data);
 	if (ret < 0) {
-		pr_err("Failed to write CNTL, ret = %d\n", ret);
+		pr_debug("Failed to write CNTL, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], data);
+		pr_debug("CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], data);
 	}
 
 	/* RPARA */
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_VOL_COMP], sm->rpara);
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_VOL_COMP, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_VOL_COMP, ret = %d\n", ret);
 		return ret;
 	} else {
-			pr_info("Write SM_FG_REG_VOL_COMP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_VOL_COMP], sm->rpara);
+			pr_debug("Write SM_FG_REG_VOL_COMP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_VOL_COMP], sm->rpara);
 	}
 
 	/* CURRENT OFFSET */
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_CURR_OFFSET], sm->curr_voffset);
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_CURR_OFFSET, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_CURR_OFFSET, ret = %d\n", ret);
 		return ret;
 	} else {
-			pr_info("Write SM_FG_REG_CURR_OFFSET = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CURR_OFFSET], sm->curr_voffset);
+			pr_debug("Write SM_FG_REG_CURR_OFFSET = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CURR_OFFSET], sm->curr_voffset);
 	}
 
 	/* CURRENT SLOPE */
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_CURR_SLOPE], sm->curr_voffset);
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_CURR_SLOPE, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_CURR_SLOPE, ret = %d\n", ret);
 		return ret;
 	} else {
-			pr_info("Write SM_FG_REG_CURR_SLOPE = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CURR_SLOPE], sm->curr_voffset);
+			pr_debug("Write SM_FG_REG_CURR_SLOPE = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CURR_SLOPE], sm->curr_voffset);
 	}
 
 	/* Init mark */
@@ -3513,12 +3513,12 @@ static bool fg_reg_init(struct i2c_client *client)
 		}	
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_INT_MASK], 0x4000 | (data_int_mask | sm->fg_irq_set));
 	    if (ret < 0) {
-			pr_err("Failed to write 0x4000 | INIT_MASK, ret = %d\n", ret);
+			pr_debug("Failed to write 0x4000 | INIT_MASK, ret = %d\n", ret);
 			return ret;
 		}
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_INT_MASK], 0x07FF & (data_int_mask | sm->fg_irq_set));
 	    if (ret < 0) {
-			pr_err("Failed to write INIT_MASK, ret = %d\n", ret);
+			pr_debug("Failed to write INIT_MASK, ret = %d\n", ret);
 			return ret;
 		}
 	}
@@ -3534,7 +3534,7 @@ static bool fg_reg_init(struct i2c_client *client)
 		}		
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_SOC_L_ALARM], ((data & 0xFFE0) | sm->low_soc1));
 	    if (ret < 0) {
-			pr_err("Failed to write SOC_L_ALARM (LOW_SOC1), ret = %d\n", ret);
+			pr_debug("Failed to write SOC_L_ALARM (LOW_SOC1), ret = %d\n", ret);
 			return ret;
 		}
 	}
@@ -3550,7 +3550,7 @@ static bool fg_reg_init(struct i2c_client *client)
 		}	
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_SOC_L_ALARM],((data & 0xE0FF) | (sm->low_soc2 << 8)));
 	    if (ret < 0) {
-			pr_err("Failed to write LOW_SOC2, ret = %d\n", ret);
+			pr_debug("Failed to write LOW_SOC2, ret = %d\n", ret);
 			return ret;
 		}
 	}
@@ -3571,7 +3571,7 @@ static bool fg_reg_init(struct i2c_client *client)
 		
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_V_L_ALARM], data);
 	    if (ret < 0) {
-			pr_err("Failed to write V_L_ALARM, ret = %d\n", ret);
+			pr_debug("Failed to write V_L_ALARM, ret = %d\n", ret);
 			return ret;
 		}
 	}
@@ -3592,7 +3592,7 @@ static bool fg_reg_init(struct i2c_client *client)
 		
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_V_H_ALARM], data);
 		if (ret < 0) {
-			pr_err("Failed to write V_H_ALARM, ret = %d\n", ret);
+			pr_debug("Failed to write V_H_ALARM, ret = %d\n", ret);
 			return ret;
 		}
 	}
@@ -3620,7 +3620,7 @@ static bool fg_reg_init(struct i2c_client *client)
 		
 		ret = fg_write_word(sm, sm->regs[SM_FG_REG_T_IN_H_ALARM], data);
 		if (ret < 0) {
-			pr_err("Failed to write SM_FG_REG_T_IN_H_ALARM, ret = %d\n", ret);
+			pr_debug("Failed to write SM_FG_REG_T_IN_H_ALARM, ret = %d\n", ret);
 			return ret;
 		}
 	}
@@ -3628,37 +3628,37 @@ static bool fg_reg_init(struct i2c_client *client)
 	/* VIT_PERIOD write */
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_VIT_PERIOD], sm->vit_period);
 	if (ret < 0) {
-		pr_err("Failed to write VIT PERIOD, ret = %d\n", ret);
+		pr_debug("Failed to write VIT PERIOD, ret = %d\n", ret);
 		return ret;
 	} else {
-			pr_info("Write VIT_PERIOD = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_VIT_PERIOD], sm->vit_period);
+			pr_debug("Write VIT_PERIOD = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_VIT_PERIOD], sm->vit_period);
 	}
 
 	/* Aging ctrl write */
 	ret = fg_write_word(sm, FG_REG_AGING_CTRL, sm->aging_ctrl);
 	if (ret < 0) {
-		pr_err("Failed to write FG_REG_AGING_CTRL, ret = %d\n", ret);
+		pr_debug("Failed to write FG_REG_AGING_CTRL, ret = %d\n", ret);
 		return ret;
 	} else {
-			pr_info("Write FG_REG_AGING_CTRL = 0x%x : 0x%x\n", FG_REG_AGING_CTRL, sm->aging_ctrl);
+			pr_debug("Write FG_REG_AGING_CTRL = 0x%x : 0x%x\n", FG_REG_AGING_CTRL, sm->aging_ctrl);
 	}
 
 	/* SOC Cycle ctrl write */
 	ret = fg_write_word(sm, FG_REG_SOC_CYCLE_CFG, sm->cycle_cfg);
 	if (ret < 0) {
-		pr_err("Failed to write FG_REG_SOC_CYCLE_CFG, ret = %d\n", ret);
+		pr_debug("Failed to write FG_REG_SOC_CYCLE_CFG, ret = %d\n", ret);
 		return ret;
 	} else {
-			pr_info("Write FG_REG_SOC_CYCLE_CFG = 0x%x : 0x%x\n", FG_REG_SOC_CYCLE_CFG, sm->cycle_cfg);
+			pr_debug("Write FG_REG_SOC_CYCLE_CFG = 0x%x : 0x%x\n", FG_REG_SOC_CYCLE_CFG, sm->cycle_cfg);
 	}
 
 	/*RSNS write */
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_RSNS_SEL], sm->batt_rsns);
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_RSNS_SEL, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_RSNS_SEL, ret = %d\n", ret);
 		return ret;
 	} else {
-			pr_info("Write SM_FG_REG_RSNS_SEL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_RSNS_SEL], sm->batt_rsns);
+			pr_debug("Write SM_FG_REG_RSNS_SEL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_RSNS_SEL], sm->batt_rsns);
 	}
 	
 	/* BAT CAP write */
@@ -3677,12 +3677,12 @@ static bool fg_reg_init(struct i2c_client *client)
 		
 		if (ret < 0)
 		{
-			pr_err("Failed to write BAT_CAP, ret = %d\n", ret);
+			pr_debug("Failed to write BAT_CAP, ret = %d\n", ret);
 			return ret;
 		}
 		else
 		{
-			pr_info("BAT_CAP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
+			pr_debug("BAT_CAP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
 		}
 	}
 	else
@@ -3693,11 +3693,11 @@ static bool fg_reg_init(struct i2c_client *client)
 #else
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
 	if (ret < 0) {
-		pr_err("Failed to write BAT_CAP, ret = %d\n", ret);
+		pr_debug("Failed to write BAT_CAP, ret = %d\n", ret);
 		return ret;
 	}
 	else {
-		pr_info("BAT_CAP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
+		pr_debug("BAT_CAP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
 	}
 #endif
 
@@ -3734,15 +3734,15 @@ static bool fg_reg_init(struct i2c_client *client)
 			ret = fg_write_word(sm, (table_reg + j), sm->battery_table[i][j]);
 						
 			if (ret < 0) {
-				pr_err("Failed to write Battery Table, ret = %d\n", ret);
+				pr_debug("Failed to write Battery Table, ret = %d\n", ret);
 				msleep(10);
 				ret = fg_write_word(sm, (table_reg + j), sm->battery_table[i][j]);
 				if (ret < 0) {
-					pr_err("twice Failed to write Battery Table, ret = %d\n", ret);
+					pr_debug("twice Failed to write Battery Table, ret = %d\n", ret);
 					return ret;
 				}
 			} else {
-				pr_info("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
+				pr_debug("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
 					i, j, (table_reg + j), sm->battery_table[i][j]);
 			}
 			msleep(10); //10mS delay
@@ -3756,7 +3756,7 @@ static bool fg_reg_init(struct i2c_client *client)
 			/* 1. Read Table Value */
 			ret = fg_write_word(sm, 0x8C, j+(i*FG_TABLE_MAX_LEN));
 			if (ret < 0) {
-				pr_err("Failed to write 0x8C, %d ret = %d\n", j+(i*FG_TABLE_MAX_LEN), ret);
+				pr_debug("Failed to write 0x8C, %d ret = %d\n", j+(i*FG_TABLE_MAX_LEN), ret);
 			}
 			msleep(15); //15mS delay 		
 			ret = fg_read_word(sm, 0x8D, &data);
@@ -3777,19 +3777,19 @@ static bool fg_reg_init(struct i2c_client *client)
 			/* 2. Compare Table Value */
 			if (sm->battery_table[i][j] == data) {
 				// 2-1. Table value is same as dtsi value 
-				pr_info("TABLE data verify OK [%d][%d] = 0x%x : 0x%x\n",
+				pr_debug("TABLE data verify OK [%d][%d] = 0x%x : 0x%x\n",
 					i, j, (table_reg + j), data);
 			} else {
 				/* 3. Table value is not same as dtsi value */
 				for (k = 1; k <= I2C_ERROR_COUNT_MAX; k++) {
-					pr_info("TABLE write data ERROR!!!! rewrite [%d][%d] = 0x%x : 0x%x, count=%d\n",
+					pr_debug("TABLE write data ERROR!!!! rewrite [%d][%d] = 0x%x : 0x%x, count=%d\n",
 					i, j, (table_reg + j), sm->battery_table[i][j], k);
 					// 3-1. Rewrite Battery Table
 					ret = fg_write_word(sm, (table_reg + j), sm->battery_table[i][j]);
 					if (ret < 0) {
-						pr_err("Failed to write Battery Table, ret = %d\n", ret);
+						pr_debug("Failed to write Battery Table, ret = %d\n", ret);
 					} else {
-						pr_info("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
+						pr_debug("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
 							i, j, (table_reg + j), sm->battery_table[i][j]);
 					}
 					msleep(15); //15mS delay
@@ -3797,7 +3797,7 @@ static bool fg_reg_init(struct i2c_client *client)
 					// 3-2 Read Battery Table 
 					ret = fg_write_word(sm, 0x8C, j+(i*FG_TABLE_MAX_LEN));					
 					if (ret < 0) {
-						pr_err("Failed to write Battery Table, ret = %d\n", ret);
+						pr_debug("Failed to write Battery Table, ret = %d\n", ret);
 					}
 					msleep(15); //15mS delay					
 					ret = fg_read_word(sm, 0x8D, &data);
@@ -3813,13 +3813,13 @@ static bool fg_reg_init(struct i2c_client *client)
 					}
 					// 3-3 Recompare Battery Table with dtsi value
 					if (sm->battery_table[i][j] == data) {
-						pr_info("TABLE rewrite OK [%d][%d] = 0x%x : 0x%x, count=%d\n",
+						pr_debug("TABLE rewrite OK [%d][%d] = 0x%x : 0x%x, count=%d\n",
 						i, j, (table_reg + j), data, k);
 						break;
 					}
 					// 3-4 Under I2C_ERROR_COUNT_MAX(5), re-try verify process.
 					if (k >= I2C_ERROR_COUNT_MAX) {
-						pr_err("rewrite %d times, Fail\n", I2C_ERROR_COUNT_MAX);
+						pr_debug("rewrite %d times, Fail\n", I2C_ERROR_COUNT_MAX);
 					}
 				}
 			}
@@ -3831,10 +3831,10 @@ static bool fg_reg_init(struct i2c_client *client)
 		table_reg = 0xD0 + j;
 		ret = fg_write_word(sm, table_reg, sm->battery_table[i][j]);
 		if (ret < 0) {
-			pr_err("Failed to write Battery Table, ret = %d\n", ret);
+			pr_debug("Failed to write Battery Table, ret = %d\n", ret);
 			return ret;
 		} else {
-			pr_info("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
+			pr_debug("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
 				i, j, table_reg, sm->battery_table[i][j]);
 		}
 		msleep(10); //10mS delay
@@ -3847,7 +3847,7 @@ static bool fg_reg_init(struct i2c_client *client)
 		/* 1. Read Table Value */
 		ret = fg_write_word(sm, 0x8C, (j+0x60));
 		if (ret < 0) {
-			pr_err("Failed to write 0x8C, %d ret = %d\n", table_reg, ret);
+			pr_debug("Failed to write 0x8C, %d ret = %d\n", table_reg, ret);
 		}
 		msleep(15); //15mS delay		
 		ret = fg_read_word(sm, 0x8D, &data);
@@ -3867,19 +3867,19 @@ static bool fg_reg_init(struct i2c_client *client)
 			/* 2. Compare Table Value */
 		if (sm->battery_table[i][j] == data) {
 			// 2-1. Table value is same as dtsi value 
-			pr_info("TABLE data verify OK [%d][%d] = 0x%x : 0x%x\n",
+			pr_debug("TABLE data verify OK [%d][%d] = 0x%x : 0x%x\n",
 				i, j, table_reg, data);
 		} else {
 			/* 3. Table value is not same as dtsi value */
 			for (k = 1; k <= I2C_ERROR_COUNT_MAX; k++) {
-				pr_info("TABLE write data ERROR!!!! rewrite [%d][%d] = 0x%x : 0x%x, count=%d\n",
+				pr_debug("TABLE write data ERROR!!!! rewrite [%d][%d] = 0x%x : 0x%x, count=%d\n",
 				i, j, table_reg, sm->battery_table[i][j], k);
 				// 3-1. Rewrite Battery Table
 				ret = fg_write_word(sm, table_reg, sm->battery_table[i][j]);
 				if (ret < 0) {
-					pr_err("Failed to write Battery Table, ret = %d\n", ret);
+					pr_debug("Failed to write Battery Table, ret = %d\n", ret);
 				} else {
-					pr_info("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
+					pr_debug("TABLE write OK [%d][%d] = 0x%x : 0x%x\n",
 						i, j, table_reg, sm->battery_table[i][j]);
 				}
 				msleep(15); //15mS delay
@@ -3887,7 +3887,7 @@ static bool fg_reg_init(struct i2c_client *client)
 				// 3-2 Read Battery Table 
 				ret = fg_write_word(sm, 0x8C, (j+0x60));					
 				if (ret < 0) {
-					pr_err("Failed to write Battery Table, ret = %d\n", ret);
+					pr_debug("Failed to write Battery Table, ret = %d\n", ret);
 				}
 				msleep(15); //15mS delay					
 				ret = fg_read_word(sm, 0x8D, &data);
@@ -3903,13 +3903,13 @@ static bool fg_reg_init(struct i2c_client *client)
 				}
 				// 3-3 Recompare Battery Table with dtsi value
 				if (sm->battery_table[i][j] == data) {
-					pr_info("TABLE rewrite OK [%d][%d] = 0x%x : 0x%x, count=%d\n",
+					pr_debug("TABLE rewrite OK [%d][%d] = 0x%x : 0x%x, count=%d\n",
 					 i, j, table_reg, data, k);
 					break;
 				}
 				// 3-4 Over I2C_ERROR_COUNT_MAX(5), stopped re-try verify process.
 				if (k >= I2C_ERROR_COUNT_MAX){
-					pr_err("rewrite %d times, Fail\n", I2C_ERROR_COUNT_MAX);
+					pr_debug("rewrite %d times, Fail\n", I2C_ERROR_COUNT_MAX);
 				}
 			}
 		}
@@ -3918,115 +3918,115 @@ static bool fg_reg_init(struct i2c_client *client)
 	/*  RS write */
 	ret = fg_write_word(sm, FG_REG_RS, sm->rs);
 	if (ret < 0) {
-		pr_err("Failed to write RS, ret = %d\n", ret);
+		pr_debug("Failed to write RS, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("RS = 0x%x : 0x%x\n",FG_REG_RS, sm->rs);
+		pr_debug("RS = 0x%x : 0x%x\n",FG_REG_RS, sm->rs);
 	}
 
 	/*  alpha write */
 	ret = fg_write_word(sm, FG_REG_ALPHA, sm->alpha);
 	if (ret < 0) {
-		pr_err("Failed to write FG_REG_ALPHA, ret = %d\n", ret);
+		pr_debug("Failed to write FG_REG_ALPHA, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("ALPHA = 0x%x : 0x%x\n",FG_REG_ALPHA, sm->alpha);
+		pr_debug("ALPHA = 0x%x : 0x%x\n",FG_REG_ALPHA, sm->alpha);
 	}
 
 	/*  beta write */
 	ret = fg_write_word(sm, FG_REG_BETA, sm->beta);
 	if (ret < 0) {
-		pr_err("Failed to write FG_REG_BETA, ret = %d\n", ret);
+		pr_debug("Failed to write FG_REG_BETA, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("BETA = 0x%x : 0x%x\n",FG_REG_BETA, sm->beta);
+		pr_debug("BETA = 0x%x : 0x%x\n",FG_REG_BETA, sm->beta);
 	}
 
 	/*  RS write */
 	ret = fg_write_word(sm, FG_REG_RS_0, sm->rs_value[0]);
 	if (ret < 0) {
-		pr_err("Failed to write RS_0, ret = %d\n", ret);
+		pr_debug("Failed to write RS_0, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("RS = 0x%x : 0x%x\n",FG_REG_RS_0, sm->rs_value[0]);
+		pr_debug("RS = 0x%x : 0x%x\n",FG_REG_RS_0, sm->rs_value[0]);
 	}
 
 	ret = fg_write_word(sm, FG_REG_RS_1, sm->rs_value[1]);
 	if (ret < 0) {
-		pr_err("Failed to write RS_1, ret = %d\n", ret);
+		pr_debug("Failed to write RS_1, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("RS_1 = 0x%x : 0x%x\n", FG_REG_RS_1, sm->rs_value[1]);
+		pr_debug("RS_1 = 0x%x : 0x%x\n", FG_REG_RS_1, sm->rs_value[1]);
 	}
 		
 	ret = fg_write_word(sm, FG_REG_RS_2, sm->rs_value[2]);
 	if (ret < 0) {
-		pr_err("Failed to write RS_2, ret = %d\n", ret);
+		pr_debug("Failed to write RS_2, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("RS_2 = 0x%x : 0x%x\n", FG_REG_RS_2, sm->rs_value[2]);
+		pr_debug("RS_2 = 0x%x : 0x%x\n", FG_REG_RS_2, sm->rs_value[2]);
 	}
 
 	ret = fg_write_word(sm, FG_REG_RS_3, sm->rs_value[3]);
 	if (ret < 0) {
-		pr_err("Failed to write RS_3, ret = %d\n", ret);
+		pr_debug("Failed to write RS_3, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("RS_3 = 0x%x : 0x%x\n", FG_REG_RS_3, sm->rs_value[3]);
+		pr_debug("RS_3 = 0x%x : 0x%x\n", FG_REG_RS_3, sm->rs_value[3]);
 	}
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_CURRENT_RATE], sm->mix_value);
 	if (ret < 0) {
-		pr_err("Failed to write CURRENT_RATE, ret = %d\n", ret);
+		pr_debug("Failed to write CURRENT_RATE, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("CURRENT_RATE = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CURRENT_RATE], sm->mix_value);
+		pr_debug("CURRENT_RATE = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CURRENT_RATE], sm->mix_value);
 	}
 
-	pr_info("RS_0 = 0x%x, RS_1 = 0x%x, RS_2 = 0x%x, RS_3 = 0x%x, CURRENT_RATE = 0x%x\n",
+	pr_debug("RS_0 = 0x%x, RS_1 = 0x%x, RS_2 = 0x%x, RS_3 = 0x%x, CURRENT_RATE = 0x%x\n",
 		sm->rs_value[0], sm->rs_value[1], sm->rs_value[2], sm->rs_value[3], sm->mix_value);
 
 	/* VOLT_CAL write*/
 	ret = fg_write_word(sm, FG_REG_VOLT_CAL, sm->volt_cal);
 	if (ret < 0) {
-		pr_err("Failed to write FG_REG_VOLT_CAL, ret = %d\n", ret);
+		pr_debug("Failed to write FG_REG_VOLT_CAL, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("FG_REG_VOLT_CAL = 0x%x : 0x%x\n", FG_REG_VOLT_CAL, sm->volt_cal);
+		pr_debug("FG_REG_VOLT_CAL = 0x%x : 0x%x\n", FG_REG_VOLT_CAL, sm->volt_cal);
 	}		
 
 	/* CAL write*/	
 	ret = fg_write_word(sm, FG_REG_CURR_IN_OFFSET, sm->curr_offset);
 	if (ret < 0) {
-		pr_err("Failed to write CURR_IN_OFFSET, ret = %d\n", ret);
+		pr_debug("Failed to write CURR_IN_OFFSET, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("CURR_IN_OFFSET = 0x%x : 0x%x\n", FG_REG_CURR_IN_OFFSET, sm->curr_offset);
+		pr_debug("CURR_IN_OFFSET = 0x%x : 0x%x\n", FG_REG_CURR_IN_OFFSET, sm->curr_offset);
 	}		
 	ret = fg_write_word(sm, FG_REG_CURR_IN_SLOPE, sm->curr_slope);
 	if (ret < 0) {
-		pr_err("Failed to write CURR_IN_SLOPE, ret = %d\n", ret);
+		pr_debug("Failed to write CURR_IN_SLOPE, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("CURR_IN_SLOPE = 0x%x : 0x%x\n", FG_REG_CURR_IN_SLOPE, sm->curr_slope);
+		pr_debug("CURR_IN_SLOPE = 0x%x : 0x%x\n", FG_REG_CURR_IN_SLOPE, sm->curr_slope);
 	}
 
 	/* MISC write */
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_MISC], sm->misc);
 	if (ret < 0) {
-		pr_err("Failed to write REG_MISC, ret = %d\n", ret);
+		pr_debug("Failed to write REG_MISC, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("REG_MISC 0x%x : 0x%x\n", sm->regs[SM_FG_REG_MISC], sm->misc);
+		pr_debug("REG_MISC 0x%x : 0x%x\n", sm->regs[SM_FG_REG_MISC], sm->misc);
 	}
 
 	/* TOPOFF SOC */
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_TOPOFFSOC], sm->topoff_soc);	
 	if (ret < 0) {
-		pr_err("Failed to write SM_FG_REG_TOPOFFSOC, ret = %d\n", ret);
+		pr_debug("Failed to write SM_FG_REG_TOPOFFSOC, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("SM_REG_TOPOFFSOC 0x%x : 0x%x\n", sm->regs[SM_FG_REG_TOPOFFSOC], sm->topoff_soc);
+		pr_debug("SM_REG_TOPOFFSOC 0x%x : 0x%x\n", sm->regs[SM_FG_REG_TOPOFFSOC], sm->topoff_soc);
 	}
 	
 	/*INIT_last -  control register set*/
@@ -4041,16 +4041,16 @@ static bool fg_reg_init(struct i2c_client *client)
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_CNTL], data);
 	if (ret < 0) {
-		pr_err("Failed to write CNTL, ret = %d\n", ret);
+		pr_debug("Failed to write CNTL, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], data);
+		pr_debug("CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], data);
 	}
 
 	/* Parameter Version [COMMON(0~255) | BATTERY(0~255)] */
 	ret = fg_write_word(sm, FG_PARAM_VERION, ((sm->common_param_version << 8) | sm->battery_param_version));	
 	if (ret < 0) {
-		pr_err("Failed to write FG_PARAM_VERION, ret = %d\n", ret);
+		pr_debug("Failed to write FG_PARAM_VERION, ret = %d\n", ret);
 		return ret;
 	}
 
@@ -4062,16 +4062,16 @@ static bool fg_reg_init(struct i2c_client *client)
 
 		ret = fg_write_word(sm, FG_REG_SWADDR, 0x6A);
 		if (ret < 0) {
-			pr_err("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
+			pr_debug("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
 			return ret;
 		}
 		ret = fg_write_word(sm, FG_REG_SWDATA, data);
 		if (ret < 0) {
-			pr_err("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
+			pr_debug("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
 			return ret;
 		}	
 
-		pr_info("write to T_EX_H_ALARM = 0x%x\n", data);
+		pr_debug("write to T_EX_H_ALARM = 0x%x\n", data);
 	}
 
 	/* T EX H ALARM  */
@@ -4082,16 +4082,16 @@ static bool fg_reg_init(struct i2c_client *client)
 
 		ret = fg_write_word(sm, FG_REG_SWADDR, 0x6B);
 		if (ret < 0) {
-			pr_err("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
+			pr_debug("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
 			return ret;
 		}
 		ret = fg_write_word(sm, FG_REG_SWDATA, data);
 		if (ret < 0) {
-			pr_err("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
+			pr_debug("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
 			return ret;
 		}	
 
-		pr_info("write to T_EX_L_ALARM = 0x%x\n", data);
+		pr_debug("write to T_EX_L_ALARM = 0x%x\n", data);
 	}
 
 	if (sm->iocv_man_mode) {
@@ -4102,24 +4102,24 @@ static bool fg_reg_init(struct i2c_client *client)
 #ifdef IOCV_M_TYPE1	
 			ret = fg_write_word(sm, 0x6D, value);
 			if (ret < 0) {
-				pr_err("Failed to write 0x6D, ret = %d\n", ret);
+				pr_debug("Failed to write 0x6D, ret = %d\n", ret);
 				return ret;
 			}
 #else
 			ret = fg_write_word(sm, FG_REG_SWADDR, 0x75);
 			if (ret < 0) {
-				pr_err("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
+				pr_debug("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
 				return ret;
 			}
 			ret = fg_write_word(sm, FG_REG_SWDATA, value);
 			if (ret < 0) {
-				pr_err("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
+				pr_debug("Failed to write FG_REG_SWADDR, ret = %d\n", ret);
 				return ret;
 			}
 #endif
 			ret = fg_write_word(sm, 0x8C, 0x75);
 			if (ret < 0) {
-				pr_err("Failed to write 0x8C, %d ret = %d\n", 0x75, ret);
+				pr_debug("Failed to write 0x8C, %d ret = %d\n", 0x75, ret);
 				return ret;
 			}
 			msleep(15); //15mS delay 		
@@ -4134,30 +4134,30 @@ static bool fg_reg_init(struct i2c_client *client)
 				pr_err("Failed to read 0x%x, ret = %d\n",0x8D, ret);
 				return ret;
 			} else {
-				pr_info("IOCV_MAN(tem_value) :  0x%x\n", tem_value);
+				pr_debug("IOCV_MAN(tem_value) :  0x%x\n", tem_value);
 			}
 
 			if (value == tem_value) {
-				pr_info("value = 0x%x : 0x%x, count=%d\n",
+				pr_debug("value = 0x%x : 0x%x, count=%d\n",
 				value, tem_value, i);
 				break;
 			}
 			// Over I2C_ERROR_COUNT_MAX(5), stopped re-try verify process.
 			if (i >= I2C_ERROR_COUNT_MAX) {
-				pr_err("rewrite %d times, Fail\n", I2C_ERROR_COUNT_MAX);
+				pr_debug("rewrite %d times, Fail\n", I2C_ERROR_COUNT_MAX);
 			}
 		}
-		pr_info("IOCV_MAN : 0x%x\n", value);
+		pr_debug("IOCV_MAN : 0x%x\n", value);
 	}
 	
 	msleep(20);
 
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_PARAM_CTRL], ((FG_PARAM_LOCK_CODE | (sm->battery_table_num & 0x0003) << 6) | (FG_TABLE_LEN-1)));
 	if (ret < 0) {
-		pr_err("Failed to write param_ctrl lock, ret = %d\n", ret);
+		pr_debug("Failed to write param_ctrl lock, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("Param Lock\n");
+		pr_debug("Param Lock\n");
 	}
 
 	msleep(160);
@@ -4181,8 +4181,8 @@ static unsigned int fg_get_device_id(struct i2c_client *client)
 			pr_err("Failed to read DEVICE_ID, ret = %d\n", ret);
 			mdelay(10);
 		} else {
-			pr_info("revision_id = 0x%x\n",(data & 0x000f));
-			pr_info("device_id = 0x%x\n",(data & 0x00f0)>>4);
+			pr_debug("revision_id = 0x%x\n",(data & 0x000f));
+			pr_debug("device_id = 0x%x\n",(data & 0x00f0)>>4);
 			break;
 		}
 	}
@@ -4228,9 +4228,9 @@ static bool fg_init(struct i2c_client *client)
 			ret = fg_write_word(sm, sm->regs[SM_FG_REG_CNTL], cntl_ref);
 			if (ret < 0) {
 				return false;
-				pr_err("CNTL data is WRONG!!!! but Failed to write CNTL, ret = %d\n", ret);
+				pr_debug("CNTL data is WRONG!!!! but Failed to write CNTL, ret = %d\n", ret);
 			} else {
-				pr_info("CNTL data is WRONG!!!! rewrite try CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], cntl_ref);
+				pr_debug("CNTL data is WRONG!!!! rewrite try CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], cntl_ref);
 			}
 		}
 	}
@@ -4256,9 +4256,9 @@ static bool fg_init(struct i2c_client *client)
 			ret = fg_write_word(sm, sm->regs[SM_FG_REG_CNTL], cntl_ref);
 			if (ret < 0) {
 				return false;
-				pr_err("CNTL data is WRONG!!!! but Failed to write CNTL, ret = %d\n", ret);
+				pr_debug("CNTL data is WRONG!!!! but Failed to write CNTL, ret = %d\n", ret);
 			} else {
-				pr_info("CNTL data is WRONG!!!! rewrite try CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], cntl_ref);
+				pr_debug("CNTL data is WRONG!!!! rewrite try CNTL = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_CNTL], cntl_ref);
 			}
 		}		
 	}
@@ -4272,15 +4272,15 @@ static bool fg_init(struct i2c_client *client)
 
 	if ((i >= STEP0_CV_VOLTAGE) && (i < STEP_CV_VOLTAGE_MAX))
 	{
-		pr_info(" v_max_now is change %x -> %x / cycle_index = (%d) \n", sm->v_max_now, sm->v_max_table[i], i);
-		pr_info(" q_max_now is change %x -> %x / cycle_index = (%d) \n", sm->q_max_now, sm->q_max_table[i], i);
+		pr_debug(" v_max_now is change %x -> %x / cycle_index = (%d) \n", sm->v_max_now, sm->v_max_table[i], i);
+		pr_debug(" q_max_now is change %x -> %x / cycle_index = (%d) \n", sm->q_max_now, sm->q_max_table[i], i);
 
 		sm->v_max_now  = sm->v_max_table[i];
     	sm->q_max_now  = sm->q_max_table[i];
 	}
 	else
 	{
-		pr_info("FG cv_voltage index(%d) error!!! default table(index 0) LOAD\n", i);
+		pr_debug("FG cv_voltage index(%d) error!!! default table(index 0) LOAD\n", i);
 
 		sm->v_max_now = sm->v_max_table[STEP0_CV_VOLTAGE];
     	sm->q_max_now = sm->q_max_table[STEP0_CV_VOLTAGE];
@@ -4290,10 +4290,10 @@ static bool fg_init(struct i2c_client *client)
 	sm->q_max_now = sm->cap;
 	ret = fg_write_word(sm, sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
 	if (ret < 0) {
-		pr_err("Failed to write BAT_CAP, ret = %d\n", ret);
+		pr_debug("Failed to write BAT_CAP, ret = %d\n", ret);
 		return ret;
 	} else {
-		pr_info("BAT_CAP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
+		pr_debug("BAT_CAP = 0x%x : 0x%x\n", sm->regs[SM_FG_REG_BAT_CAP], sm->cap);
 	}
 
 	return true;
@@ -4310,10 +4310,10 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	BUG_ON(np == 0);
 #ifdef FG_ENABLE_IRQ
 	sm->gpio_int = of_get_named_gpio(np, "qcom,irq-gpio", 0);
-	pr_info("gpio_int=%d\n", sm->gpio_int);
+	pr_debug("gpio_int=%d\n", sm->gpio_int);
 
 	if (!gpio_is_valid(sm->gpio_int)) {
-		pr_info("gpio_int is not valid\n");
+		pr_debug("gpio_int is not valid\n");
 		sm->gpio_int = -EINVAL;
 	}
 #endif
@@ -4322,26 +4322,26 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
         sm->en_temp_ex = true;
 	else
 		sm->en_temp_ex = 0;
-    pr_info("Temperature EX enabled = %d\n", sm->en_temp_ex);
+    pr_debug("Temperature EX enabled = %d\n", sm->en_temp_ex);
 
     if (of_property_read_bool(np, "sm,en_temp_in"))
         sm->en_temp_in = true;
 	else
 		sm->en_temp_in = 0;
-    pr_info("Temperature IN enabled = %d\n", sm->en_temp_in);
+    pr_debug("Temperature IN enabled = %d\n", sm->en_temp_in);
 
 	if (of_property_read_bool(np, "sm,en_temp_3rd"))
         sm->en_temp_3rd = true;
 	else
 		sm->en_temp_3rd = 0;
-    pr_info("Temperature from 3rd party enabled = %d\n", sm->en_temp_3rd);
+    pr_debug("Temperature from 3rd party enabled = %d\n", sm->en_temp_3rd);
 
 	/* EN BATT DET  */
 	if (of_property_read_bool(np, "sm,en_batt_det"))
 		sm->en_batt_det = true;
 	else
 		sm->en_batt_det = 0;
-	pr_info("Batt Det enabled = %d\n", sm->en_batt_det);
+	pr_debug("Batt Det enabled = %d\n", sm->en_batt_det);
 
     /* MISC */
     rc = of_property_read_u32(np, "sm,misc",
@@ -4356,7 +4356,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 		sm->iocv_man_mode = true;
 	else
 		sm->iocv_man_mode = 0;
-	pr_info("IOCV_MAN_MODE = %d\n", sm->iocv_man_mode);
+	pr_debug("IOCV_MAN_MODE = %d\n", sm->iocv_man_mode);
 
     /* Aging */
     rc = of_property_read_u32(np, "sm,aging_ctrl",
@@ -4397,7 +4397,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->low_soc1 = -EINVAL;
 	}
-    pr_info("low_soc1 = %d\n", sm->low_soc1);
+    pr_debug("low_soc1 = %d\n", sm->low_soc1);
 
     rc = of_property_read_u32(np, "sm,low_soc2", 
 					&sm->low_soc2);
@@ -4405,7 +4405,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->low_soc2 = -EINVAL;	
 	}
-    pr_info("low_soc2 = %d\n", sm->low_soc2);
+    pr_debug("low_soc2 = %d\n", sm->low_soc2);
 
     /* V_L/H_ALARM */
     rc = of_property_read_u32(np, "sm,v_l_alarm", 
@@ -4414,7 +4414,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->v_l_alarm = -EINVAL;
 	}
-    pr_info("v_l_alarm = %d\n", sm->v_l_alarm);
+    pr_debug("v_l_alarm = %d\n", sm->v_l_alarm);
 
     rc = of_property_read_u32(np, "sm,v_h_alarm", 
 					&sm->v_h_alarm);
@@ -4422,7 +4422,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->v_h_alarm = -EINVAL;
 	}
-    pr_info("v_h_alarm = %d\n", sm->v_h_alarm);
+    pr_debug("v_h_alarm = %d\n", sm->v_h_alarm);
 
     /* T_IN_H/L_ALARM */
     rc = of_property_read_u32(np, "sm,t_l_alarm_in", 
@@ -4431,7 +4431,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->t_l_alarm_in = -EINVAL;	
 	}
-    pr_info("t_l_alarm_in = %d\n", sm->t_l_alarm_in);
+    pr_debug("t_l_alarm_in = %d\n", sm->t_l_alarm_in);
 
     rc = of_property_read_u32(np, "sm,t_h_alarm_in", 
 					&sm->t_h_alarm_in);
@@ -4439,7 +4439,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->t_h_alarm_in = -EINVAL;
 	}
-    pr_info("t_h_alarm_in = %d\n", sm->t_h_alarm_in);
+    pr_debug("t_h_alarm_in = %d\n", sm->t_h_alarm_in);
 
     /* T_EX_H/L_ALARM */
     rc = of_property_read_u32(np, "sm,t_l_alarm_ex", 
@@ -4448,7 +4448,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->t_l_alarm_ex = -EINVAL;
 	}
-    pr_info("t_l_alarm_ex = %d\n", sm->t_l_alarm_ex);
+    pr_debug("t_l_alarm_ex = %d\n", sm->t_l_alarm_ex);
 
     rc = of_property_read_u32(np, "sm,t_h_alarm_ex", 
 					&sm->t_h_alarm_ex);
@@ -4456,7 +4456,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
 	{
         sm->t_h_alarm_ex = -EINVAL;
 	}
-    pr_info("t_h_alarm_ex = %d\n", sm->t_h_alarm_ex);
+    pr_debug("t_h_alarm_ex = %d\n", sm->t_h_alarm_ex);
 
     /* Battery Table Number */
     rc = of_property_read_u32(np, "sm,battery_table_num",
@@ -4473,7 +4473,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
     {
         sm->common_param_version = -EINVAL;
     }
-    pr_info("common_param_version = %d\n", sm->common_param_version);
+    pr_debug("common_param_version = %d\n", sm->common_param_version);
 
 #ifdef SHUTDOWN_DELAY
 	/* Shutdown feature */
@@ -4499,7 +4499,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
     {
         sm->rpara = 0;
     }
-	pr_info("rpara = %d\n", sm->rpara);
+	pr_debug("rpara = %d\n", sm->rpara);
 
 	/* CURR VOFFSET */
     rc = of_property_read_u32(np, "sm,curr_voffset",
@@ -4508,7 +4508,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
     {
         sm->curr_voffset = 0;
     }
-	pr_info("curr_voffset = %d\n", sm->curr_voffset);
+	pr_debug("curr_voffset = %d\n", sm->curr_voffset);
 
 
 	/* CURR VSLOPE */
@@ -4518,7 +4518,7 @@ static int fg_common_parse_dt(struct sm_fg_chip *sm)
     {
         sm->curr_vslope = 0x8080;
     }
-	pr_info("curr_vslope = %d\n", sm->curr_vslope);
+	pr_debug("curr_vslope = %d\n", sm->curr_vslope);
 
 
 
@@ -4531,7 +4531,7 @@ static int get_battery_id(struct sm_fg_chip *sm)
 	int batt_id_volt = 0;
 
 	if(sm->batt_id_first_flag){
-		pr_err("Needn't retry get batt_id,sm->batt_id: %d\n",sm->batt_id);
+		pr_debug("Needn't retry get batt_id,sm->batt_id: %d\n",sm->batt_id);
 		return sm->batt_id;
 	}
 
@@ -4547,7 +4547,7 @@ static int get_battery_id(struct sm_fg_chip *sm)
 		pr_err("Error iio_channel_get\n");
 		return BATTERY_VENDOR_START;
 	}
-	pr_info("sm->bat_id_vol: %d\n",sm->bat_id_vol);
+	pr_debug("sm->bat_id_vol: %d\n",sm->bat_id_vol);
 
 	rc = iio_read_channel_processed(sm->bat_id_vol, &bat_id_uv);
 	if (rc < 0) {
@@ -4556,7 +4556,7 @@ static int get_battery_id(struct sm_fg_chip *sm)
 	}
 
 	batt_id_volt = bat_id_uv / 1000;
-	pr_info("batt_id_volt: %d, bat_id_uv: %d\n",batt_id_volt, bat_id_uv);
+	pr_debug("batt_id_volt: %d, bat_id_uv: %d\n",batt_id_volt, bat_id_uv);
 
 	if(batt_id_volt > 400)
 		sm->batt_id = BATTERY_VENDOR_SCUD;
@@ -4565,7 +4565,7 @@ static int get_battery_id(struct sm_fg_chip *sm)
 	else
 		sm->batt_id = BATTERY_VENDOR_START;
 
-	pr_info("batt_id: %d\n",sm->batt_id);
+	pr_debug("batt_id: %d\n",sm->batt_id);
 
 	return sm->batt_id;
 }
@@ -4599,16 +4599,16 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	/* battery_params node*/
 	np = of_find_node_by_name(of_node_get(np), "battery_params");
 	if (np == NULL) {
-		pr_info("Cannot find child node \"battery_params\"\n");
+		pr_debug("Cannot find child node \"battery_params\"\n");
 		return -EINVAL;
 	}
 
 	/* battery_id*/
 	if (of_property_read_u32(np, "battery,id", &battery_id) < 0)
-		pr_err("not battery,id property\n");
+		pr_debug("not battery,id property\n");
 	if (battery_id == -1)
 		battery_id = get_battery_id(sm);
-	pr_info("battery id = %d\n", battery_id);
+	pr_debug("battery id = %d\n", battery_id);
 	/*  battery_table*/
 	for (i = BATTERY_TABLE0; i < BATTERY_TABLE2; i++) {
 		snprintf(prop_name, PROPERTY_NAME_SIZE,
@@ -4616,10 +4616,10 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 
 		ret = of_property_read_u32_array(np, prop_name, table, FG_TABLE_LEN);
 		if (ret < 0)
-			pr_info("Can get prop %s (%d)\n", prop_name, ret);
+			pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 		for (j = 0; j < FG_TABLE_LEN; j++) {
 			sm->battery_table[i][j] = table[j];
-			pr_info("%s = <table[%d][%d] 0x%x>\n",
+			pr_debug("%s = <table[%d][%d] 0x%x>\n",
 				prop_name, i, j, table[j]);
 		}
 	}
@@ -4629,12 +4629,12 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 		 "battery%d,%s%d", battery_id, "battery_table", i);
 	ret = of_property_read_u32_array(np, prop_name, table, FG_ADD_TABLE_LEN);
 	if (ret < 0)
-		pr_info("Can get prop %s (%d)\n", prop_name, ret);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 	else {
 		for(j=0; j < FG_ADD_TABLE_LEN; j++)
 		{
 			sm->battery_table[i][j] = table[j];
-			pr_info("%s = <table[%d][%d] 0x%x>\n",
+			pr_debug("%s = <table[%d][%d] 0x%x>\n",
 				prop_name, i, j, table[j]);
 		
 		}
@@ -4644,22 +4644,22 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	snprintf(prop_name, PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "rs");
 	ret = of_property_read_u32_array(np, prop_name, &sm->rs, 1);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <0x%x>\n", prop_name, sm->rs);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <0x%x>\n", prop_name, sm->rs);
 
     /* alpha */
 	snprintf(prop_name, PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "alpha");
 	ret = of_property_read_u32_array(np, prop_name, &sm->alpha, 1);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <0x%x>\n", prop_name, sm->alpha);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <0x%x>\n", prop_name, sm->alpha);
 
     /* beta */
 	snprintf(prop_name, PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "beta");
 	ret = of_property_read_u32_array(np, prop_name, &sm->beta, 1);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <0x%x>\n", prop_name, sm->beta);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <0x%x>\n", prop_name, sm->beta);
 
 	/* rs_value*/
 	for (i = 0; i < 4; i++) {
@@ -4668,10 +4668,10 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 			battery_id, "rs_value");
 		ret = of_property_read_u32_array(np, prop_name, rs_value, 4);
 		if (ret < 0)
-			pr_err("Can get prop %s (%d)\n", prop_name, ret);
+			pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 		sm->rs_value[i] = rs_value[i];
 	}
-	pr_info("%s = <0x%x 0x%x 0x%x 0x%x>\n",
+	pr_debug("%s = <0x%x 0x%x 0x%x 0x%x>\n",
 		prop_name, rs_value[0], rs_value[1], rs_value[2], rs_value[3]);
 
 	/* vit_period*/
@@ -4681,30 +4681,30 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	ret = of_property_read_u32_array(np,
 		prop_name, &sm->vit_period, 1);
 	if (ret < 0)
-		pr_info("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <0x%x>\n", prop_name, sm->vit_period);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <0x%x>\n", prop_name, sm->vit_period);
 
     /* battery_type*/
     snprintf(prop_name, PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "battery_type");
     ret = of_property_read_u32_array(np, prop_name, battery_type, 3);
     if (ret < 0)
-        pr_err("Can get prop %s (%d)\n", prop_name, ret);
+        pr_debug("Can get prop %s (%d)\n", prop_name, ret);
     sm->batt_v_max = battery_type[0];
     sm->min_cap = battery_type[1];
     sm->cap = battery_type[2];
 
-    pr_info("%s = <%d %d %d>\n", prop_name,
+    pr_debug("%s = <%d %d %d>\n", prop_name,
         sm->batt_v_max, sm->min_cap, sm->cap);
 
 	/* tem poff level */
 	snprintf(prop_name, PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "tem_poff");
 	ret = of_property_read_u32_array(np, prop_name, set_temp_poff, 2);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 	sm->n_tem_poff = set_temp_poff[0];
 	sm->n_tem_poff_offset = set_temp_poff[1];
 
-	pr_info("%s = <%d, %d>\n",
+	pr_debug("%s = <%d, %d>\n",
 		prop_name,
 		sm->n_tem_poff, sm->n_tem_poff_offset);
 
@@ -4721,12 +4721,12 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
     	PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "topoff_soc");
     ret = of_property_read_u32_array(np, prop_name, topoff_soc, 3);
     if (ret < 0)
-        pr_err("Can get prop %s (%d)\n", prop_name, ret);
+        pr_debug("Can get prop %s (%d)\n", prop_name, ret);
     sm->topoff_soc = topoff_soc[0];
     sm->top_off = topoff_soc[1];
 	sm->topoff_margin = topoff_soc[2];
 
-    pr_info("%s = <%d %d %d>\n", prop_name,
+    pr_debug("%s = <%d %d %d>\n", prop_name,
         sm->topoff_soc, sm->top_off, sm->topoff_margin);
 
     // Mix
@@ -4734,17 +4734,17 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
     	PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "mix_value");
     ret = of_property_read_u32_array(np, prop_name, &sm->mix_value, 1);
     if (ret < 0)
-        pr_err("Can get prop %s (%d)\n", prop_name, ret);
+        pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 
-    pr_info("%s = <%d>\n", prop_name,
+    pr_debug("%s = <%d>\n", prop_name,
         sm->mix_value);
 
     /* VOLT CAL */
     snprintf(prop_name, PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "volt_cal");
     ret = of_property_read_u32_array(np, prop_name, &sm->volt_cal, 1);
     if (ret < 0)
-        pr_err("Can get prop %s (%d)\n", prop_name, ret);
-    pr_info("%s = <0x%x>\n", prop_name, sm->volt_cal);
+        pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+    pr_debug("%s = <0x%x>\n", prop_name, sm->volt_cal);
 
 	/* CURR OFFSET */
 	snprintf(prop_name,
@@ -4752,8 +4752,8 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	ret = of_property_read_u32_array(np,
 		prop_name, &sm->curr_offset, 1);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <0x%x>\n", prop_name, sm->curr_offset);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <0x%x>\n", prop_name, sm->curr_offset);
 
 	/* CURR SLOPE */
 	snprintf(prop_name,
@@ -4761,30 +4761,30 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	ret = of_property_read_u32_array(np,
 		prop_name, &sm->curr_slope, 1);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <0x%x>\n", prop_name, sm->curr_slope);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <0x%x>\n", prop_name, sm->curr_slope);
 
 	/* temp_std */
 	snprintf(prop_name, 
 		PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "temp_std");
 	ret = of_property_read_u32_array(np, prop_name, &sm->temp_std, 1);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <%d>\n", prop_name, sm->temp_std);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <%d>\n", prop_name, sm->temp_std);
 
 	/* temp_offset */
 	snprintf(prop_name, 
 		PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "temp_offset");
 	ret = of_property_read_u32_array(np, prop_name, temp_offset, 6);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 	sm->en_high_fg_temp_offset = temp_offset[0];
 	sm->high_fg_temp_offset_denom = temp_offset[1];
 	sm->high_fg_temp_offset_fact = temp_offset[2];
 	sm->en_low_fg_temp_offset = temp_offset[3];
 	sm->low_fg_temp_offset_denom = temp_offset[4];
 	sm->low_fg_temp_offset_fact = temp_offset[5];
-	pr_info("%s = <%d, %d, %d, %d, %d, %d>\n", prop_name,
+	pr_debug("%s = <%d, %d, %d, %d, %d, %d>\n", prop_name,
 		sm->en_high_fg_temp_offset, 
 		sm->high_fg_temp_offset_denom, sm->high_fg_temp_offset_fact,
 		sm->en_low_fg_temp_offset,
@@ -4795,7 +4795,7 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 		PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "temp_cal");
 	ret = of_property_read_u32_array(np, prop_name, temp_cal, 10);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 	sm->en_high_fg_temp_cal = temp_cal[0];
 	sm->high_fg_temp_p_cal_denom = temp_cal[1];
 	sm->high_fg_temp_p_cal_fact = temp_cal[2];
@@ -4806,7 +4806,7 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	sm->low_fg_temp_p_cal_fact = temp_cal[7];
 	sm->low_fg_temp_n_cal_denom = temp_cal[8];
 	sm->low_fg_temp_n_cal_fact = temp_cal[9];
-	pr_info("%s = <%d, %d, %d, %d, %d, %d, %d, %d, %d, %d>\n", prop_name,
+	pr_debug("%s = <%d, %d, %d, %d, %d, %d, %d, %d, %d, %d>\n", prop_name,
 		sm->en_high_fg_temp_cal, 
 		sm->high_fg_temp_p_cal_denom, sm->high_fg_temp_p_cal_fact,
 		sm->high_fg_temp_n_cal_denom, sm->high_fg_temp_n_cal_fact,
@@ -4819,7 +4819,7 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 		PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "ext_temp_cal");
 	ret = of_property_read_u32_array(np, prop_name, ext_temp_cal, 10);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 	sm->en_high_temp_cal = ext_temp_cal[0];
 	sm->high_temp_p_cal_denom = ext_temp_cal[1];
 	sm->high_temp_p_cal_fact = ext_temp_cal[2];
@@ -4830,7 +4830,7 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	sm->low_temp_p_cal_fact = ext_temp_cal[7];
 	sm->low_temp_n_cal_denom = ext_temp_cal[8];
 	sm->low_temp_n_cal_fact = ext_temp_cal[9];
-	pr_info("%s = <%d, %d, %d, %d, %d, %d, %d, %d, %d, %d>\n", prop_name,
+	pr_debug("%s = <%d, %d, %d, %d, %d, %d, %d, %d, %d, %d>\n", prop_name,
 		sm->en_high_temp_cal, 
 		sm->high_temp_p_cal_denom, sm->high_temp_p_cal_fact,
 		sm->high_temp_n_cal_denom, sm->high_temp_n_cal_fact,
@@ -4844,10 +4844,10 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	
 	 ret = of_property_read_u32_array(np, prop_name, battery_temp_table, FG_TEMP_TABLE_CNT_MAX);
 	 if (ret < 0)
-		 pr_err("Can get prop %s (%d)\n", prop_name, ret);
+		 pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 	 for (i = 0; i < FG_TEMP_TABLE_CNT_MAX; i++) {
 		 sm->battery_temp_table[i] = battery_temp_table[i];
-		 pr_err("%s = <battery_temp_table[%d] 0x%x>\n",
+		 pr_debug("%s = <battery_temp_table[%d] 0x%x>\n",
 			 prop_name, i,	battery_temp_table[i]);
 	 }
 
@@ -4855,8 +4855,8 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	snprintf(prop_name, PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "param_version");
 	ret = of_property_read_u32_array(np, prop_name, &sm->battery_param_version, 1);
 	if (ret < 0)
-		pr_err("Can get prop %s (%d)\n", prop_name, ret);
-	pr_info("%s = <0x%x>\n", prop_name, sm->battery_param_version);
+		pr_debug("Can get prop %s (%d)\n", prop_name, ret);
+	pr_debug("%s = <0x%x>\n", prop_name, sm->battery_param_version);
 	
 	/* Battery long life Paramter*/
 #if defined (FEATURE_BATT_LONG_LIFE_CYCLE)
@@ -4865,10 +4865,10 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	{
 		snprintf(prop_name,	PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "v_max_table");
 		ret = of_property_read_u32_array(np, prop_name, v_max_table, STEP_CV_VOLTAGE_MAX);
-		if (ret < 0) pr_err("Can get prop %s (%d)\n", prop_name, ret);
+		if (ret < 0) pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 		sm->v_max_table[i] = v_max_table[i];
 	}
-	pr_info("%s = <0x%x 0x%x 0x%x 0x%x 0x%x>\n",
+	pr_debug("%s = <0x%x 0x%x 0x%x 0x%x 0x%x>\n",
 		prop_name, v_max_table[0], v_max_table[1], v_max_table[2], v_max_table[3], v_max_table[4]);
 
 	// q_max_table
@@ -4876,10 +4876,10 @@ static int fg_battery_parse_dt(struct sm_fg_chip *sm)
 	{
 		snprintf(prop_name,	PROPERTY_NAME_SIZE, "battery%d,%s", battery_id, "q_max_table");
 		ret = of_property_read_u32_array(np, prop_name, q_max_table, STEP_CV_VOLTAGE_MAX);
-		if (ret < 0) pr_err("Can get prop %s (%d)\n", prop_name, ret);
+		if (ret < 0) pr_debug("Can get prop %s (%d)\n", prop_name, ret);
 		sm->q_max_table[i] = q_max_table[i];
 	}
-	pr_info("%s = <0x%x 0x%x 0x%x 0x%x 0x%x>\n",
+	pr_debug("%s = <0x%x 0x%x 0x%x 0x%x 0x%x>\n",
 		prop_name, q_max_table[0], q_max_table[1], q_max_table[2], q_max_table[3], q_max_table[4]);
 #endif
 
@@ -4914,7 +4914,7 @@ bool hal_fg_init(struct i2c_client *client)
 	int ret;
 	struct sm_fg_chip *sm = i2c_get_clientdata(client);
 
-	pr_info("sm5602 hal_fg_init...\n");
+	pr_debug("sm5602 hal_fg_init...\n");
 		/*sm5602 i2c read check*/
 	ret = fg_get_device_id(client);
 	if (ret < 0) {
@@ -4932,7 +4932,7 @@ bool hal_fg_init(struct i2c_client *client)
         return false;
 
 	mutex_unlock(&sm->data_lock);
-	pr_info("hal fg init OK\n");
+	pr_debug("hal fg init OK\n");
 	return true;
 }
 static int sm5602_iio_read_raw(struct iio_dev *indio_dev,
@@ -5021,7 +5021,7 @@ static int sm5602_iio_write_raw(struct iio_dev *indio_dev,
 		break;
 	}
 	if (rc < 0)
-		pr_err("Couldn't write IIO channel %d, rc = %d\n",
+		pr_debug("Couldn't write IIO channel %d, rc = %d\n",
 			chan->channel, rc);
 	return rc;
 }
@@ -5053,7 +5053,7 @@ static int sm5602_init_iio_psy(struct sm_fg_chip *chip)
 	int num_iio_channels = ARRAY_SIZE(sm5602_iio_psy_channels);
 	int rc = 0, i = 0;
 
-	pr_info("sm5602_init_iio_psy start\n");
+	pr_debug("sm5602_init_iio_psy start\n");
 	chip->iio_chan = devm_kcalloc(chip->dev, num_iio_channels,
 				sizeof(*chip->iio_chan), GFP_KERNEL);
 	if (!chip->iio_chan)
@@ -5093,9 +5093,9 @@ static int sm5602_init_iio_psy(struct sm_fg_chip *chip)
 	rc = devm_iio_device_register(chip->dev, indio_dev);
 
 	if (rc)
-		pr_err("Failed to register SM5602 IIO device, rc=%d\n", rc);
+		pr_debug("Failed to register SM5602 IIO device, rc=%d\n", rc);
 
-	pr_info("battery IIO device, rc=%d\n", rc);
+	pr_debug("battery IIO device, rc=%d\n", rc);
 
 	return rc;
 }
@@ -5119,10 +5119,10 @@ int sm5602_set_shutdown(int en_shutdown)
 			data |= 1;
 			ret = fg_write_word(g_sm_fg_chip, g_sm_fg_chip->regs[SM_FG_REG_SHUTDOWN], data);
 			if (ret < 0) {
-				pr_err("Failed to write SHUTDOWN, ret = %d\n", ret);
+				pr_debug("Failed to write SHUTDOWN, ret = %d\n", ret);
 				continue;
 			} else {
-				pr_info("SHUTDOWN = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_SHUTDOWN], data);
+				pr_debug("SHUTDOWN = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_SHUTDOWN], data);
 			}
 
 			// Control Register for shutdown bit
@@ -5135,10 +5135,10 @@ int sm5602_set_shutdown(int en_shutdown)
 			data |= ENABLE_SHUTDOWN;
 			ret = fg_write_word(g_sm_fg_chip, g_sm_fg_chip->regs[SM_FG_REG_CNTL], data);
 			if (ret < 0) {
-				pr_err("Failed to write CNTL, ret = %d\n", ret);
+				pr_debug("Failed to write CNTL, ret = %d\n", ret);
 				continue;
 			} else {
-				pr_info("CNTL = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_CNTL], data);
+				pr_debug("CNTL = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_CNTL], data);
 			}
 			break;
 		} else {
@@ -5153,10 +5153,10 @@ int sm5602_set_shutdown(int en_shutdown)
 			data &= ~1;
 			ret = fg_write_word(g_sm_fg_chip, g_sm_fg_chip->regs[SM_FG_REG_SHUTDOWN], data);
 			if (ret < 0) {
-				pr_err("Failed to write SHUTDOWN, ret = %d\n", ret);
+				pr_debug("Failed to write SHUTDOWN, ret = %d\n", ret);
 				continue;
 			} else {
-				pr_info("SHUTDOWN = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_SHUTDOWN], data);
+				pr_debug("SHUTDOWN = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_SHUTDOWN], data);
 			}
 
 			// Read Register for shutdown bit
@@ -5165,7 +5165,7 @@ int sm5602_set_shutdown(int en_shutdown)
 				pr_err("Failed to read CNTL, ret = %d\n", ret);
 				continue;
 			} else {
-				pr_info("CNTL = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_CNTL], data);
+				pr_debug("CNTL = 0x%x : 0x%x\n", g_sm_fg_chip->regs[SM_FG_REG_CNTL], data);
 			}
 			// Control Register for shutdown bit
 			ret = fg_read_word(g_sm_fg_chip, g_sm_fg_chip->regs[SM_FG_REG_CNTL], &data);
@@ -5180,9 +5180,9 @@ int sm5602_set_shutdown(int en_shutdown)
 	msleep(1);
 
 	if (en_shutdown)
-		pr_info("Enabled shutdown mode (%d)", retry);
+		pr_debug("Enabled shutdown mode (%d)", retry);
 	else
-		pr_info("Disabled shutdown mode (%d)", retry);
+		pr_debug("Disabled shutdown mode (%d)", retry);
 
 	return ret;
 }
@@ -5199,7 +5199,7 @@ static int sm_fg_probe(struct i2c_client *client,
 	struct sm_fg_chip *sm;
 	u8 *regs;
 	struct iio_dev *indio_dev =NULL;
-	pr_err("enter\n");
+	pr_debug("enter\n");
 	indio_dev = devm_iio_device_alloc(&client->dev, sizeof(*sm));
 
 	if (!indio_dev){
@@ -5267,7 +5267,7 @@ static int sm_fg_probe(struct i2c_client *client,
 	if (fg_check_reg_init_need(client)) {
 		first_power_on = true;
 	}
-	pr_err("first_power_on[%d]\n",first_power_on);
+	pr_debug("first_power_on[%d]\n",first_power_on);
 
 	fg_psy_register(sm);
 
@@ -5338,7 +5338,7 @@ static int sm_fg_probe(struct i2c_client *client,
 #endif
 	g_sm_fg_chip = sm;
 	pr_info("sm fuel gauge probe successfully, %s\n",device2str[sm->chip]);
-	pr_err("end\n");
+	pr_debug("end\n");
 
 	return 0;
 #ifdef FG_ENABLE_IRQ
@@ -5361,7 +5361,7 @@ static int sm_fg_remove(struct i2c_client *client)
 #ifdef DELAY_SOC_ZERO
 	cancel_delayed_work_sync(&sm->delay_soc_zero_work);
 #endif
-	pr_info("mode change to shutdown mode\n");
+	pr_debug("mode change to shutdown mode\n");
 	fg_write_word(sm, FG_REG_RS_2, sm->rs_value[2]);
 
 	fg_psy_unregister(sm);
@@ -5379,7 +5379,7 @@ static int sm_fg_remove(struct i2c_client *client)
 
 static void sm_fg_shutdown(struct i2c_client *client)
 {
-	pr_info("sm fuel gauge driver shutdown!\n");
+	pr_debug("sm fuel gauge driver shutdown!\n");
 }
 
 static const struct of_device_id sm_fg_match_table[] = {

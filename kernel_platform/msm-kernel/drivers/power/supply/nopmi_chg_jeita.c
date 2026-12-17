@@ -67,7 +67,7 @@ static int nopmi_chg_jeita_get_bat_temperature(struct nopmi_chg_jeita_st *nopmi_
 	if(first_power_on == true) {
 		temp = 30;
 		first_power_on = false;
-		pr_info("this is first power on[%d]",first_power_on);
+		pr_debug("this is first power on[%d]",first_power_on);
 		return temp;
 	}
 
@@ -88,7 +88,7 @@ static int nopmi_chg_jeita_get_bat_temperature(struct nopmi_chg_jeita_st *nopmi_
 	}
 	temp = prop.intval/10;
 
-	pr_info("get_bat_temperature is %d\n", temp);
+	pr_debug("get_bat_temperature is %d\n", temp);
 	return temp;
 }
 static int nopmi_chg_jeita_get_battery_voltage(struct nopmi_chg_jeita_st *nopmi_chg_jeita)
@@ -126,7 +126,7 @@ static int nopmi_chg_jeita_get_charger_voltage(struct nopmi_chg_jeita_st *nopmi_
 		return -EINVAL;
 	}
 	voltage = prop.intval;
-	pr_info("get charger_voltage is %d\n", voltage);
+	pr_debug("get charger_voltage is %d\n", voltage);
 	return voltage;
 }
 
@@ -141,7 +141,7 @@ static int nopmi_chg_jeita_get_batt_id(struct nopmi_chg_jeita_st *nopmi_chg_jeit
 		pr_err("couldn't get batt_id property, ret=%d\n", rc);
 		return -EINVAL;
 	}
-	pr_info("get batt_id: %d\n", batt_id);
+	pr_debug("get batt_id: %d\n", batt_id);
 	return batt_id;
 }
 
@@ -197,7 +197,7 @@ static int nopmi_chg_jeita_get_charger_term_current(struct nopmi_chg_jeita_st *n
 		return -EINVAL;
 	}
 	term_curr = prop.intval;
-	pr_info("get term_current: %d\n", prop.intval);
+	pr_debug("get term_current: %d\n", prop.intval);
 	return term_curr;
 }
 
@@ -219,7 +219,7 @@ static int nopmi_chg_jeita_set_charger_current(struct nopmi_chg_jeita_st *nopmi_
 		return -EINVAL;
 	}
 
-	pr_info("set current is %d\n", prop.intval);
+	pr_debug("set current is %d\n", prop.intval);
 	return 0;
 }
 
@@ -240,7 +240,7 @@ static int nopmi_chg_jeita_set_charger_voltage(struct nopmi_chg_jeita_st *nopmi_
 		pr_err("couldn't set voltage property, ret=%d\n", ret);
 		return -EINVAL;
 	}
-	pr_info("set voltage is %d\n", prop.intval);
+	pr_debug("set voltage is %d\n", prop.intval);
 	return 0;
 }
 
@@ -261,7 +261,7 @@ static int nopmi_chg_jeita_set_charger_term_current(struct nopmi_chg_jeita_st *n
 		pr_err("couldn't set term_current property, ret=%d\n", ret);
 		return -EINVAL;
 	}
-	pr_info("set term_current is %d\n", prop.intval);
+	pr_debug("set term_current is %d\n", prop.intval);
 	return 0;
 }
 
@@ -271,7 +271,7 @@ static int nopmi_chg_jeita_set_charger_term_current(struct nopmi_chg_jeita_st *n
 	union power_supply_propval prop = {0, };
 	int ret = 0;
 	
-	pr_err("2021.09.10 wsy start %s:enabled is %d\n", __func__, enabled);
+	pr_debug("2021.09.10 wsy start %s:enabled is %d\n", __func__, enabled);
 	nopmi_chg_jeita->bbc_psy = power_supply_get_by_name("bbc");
 	if (!nopmi_chg_jeita->bbc_psy) {
 		pr_err("bbc supply not found, defer probe\n");
@@ -284,7 +284,7 @@ static int nopmi_chg_jeita_set_charger_term_current(struct nopmi_chg_jeita_st *n
 		pr_err("couldn't set voltage enabled, ret=%d\n", ret);
 		return -EINVAL;
 	}
-	pr_err("2021.09.10 wsy end %s:enabled is %d\n", __func__, prop.intval);
+	pr_debug("2021.09.10 wsy end %s:enabled is %d\n", __func__, prop.intval);
 	return 0;
 }
 */
@@ -310,7 +310,7 @@ static int nopmi_chg_jeita_set_charger_term_current(struct nopmi_chg_jeita_st *n
 		return -EINVAL;
 	}
 	volt = prop.intval/1000;
-	pr_info("get_bat_voltage is %d\n", volt);
+	pr_debug("get_bat_voltage is %d\n", volt);
 	return volt;
 }*/
 static int count_timer_ovp = 0;
@@ -328,7 +328,7 @@ static void nopmi_chg_jeita_prevent_battery_ovp(struct nopmi_chg_jeita_st *nopmi
 			//sw_jeita->cv = nopmi_chg_jeita->dt.normal_charge_voltage;
 			vote(nopmi_chg_jeita->fcc_votable, JEITA_VOTER, true, 0);
 			count_timer_ovp = 0;
-			pr_err("sw_jeita->cv=%d sw_jeita->charging=%d  ovp cpvbatt=%d count_timer_ovp=%d\n",sw_jeita->cv,sw_jeita->charging,batt_voltage,count_timer_ovp);
+			pr_debug("sw_jeita->cv=%d sw_jeita->charging=%d  ovp cpvbatt=%d count_timer_ovp=%d\n",sw_jeita->cv,sw_jeita->charging,batt_voltage,count_timer_ovp);
 		}
 	} else { //batt_voltage < (4.1 + 0.01)V
 		sw_jeita->cv = nopmi_chg_jeita->dt.jeita_temp_t3_to_t4_cv;
@@ -354,14 +354,14 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
     int cp_charging_enabled = 0; //this flag used by jeta:nopmi_chg_jeita.c to set sw_chip fv && used by fg_chip do another soc
     struct nopmi_chg *chg = container_of(nopmi_chg_jeita, struct nopmi_chg, jeita_ctl);
 	cpvbatt = nopmi_chg_jeita_get_battery_voltage(nopmi_chg_jeita);
-    pr_info("enter.\n");
+    pr_debug("enter.\n");
 	sw_jeita->pre_sm = sw_jeita->sm;
 	sw_jeita->charging = true;
 	fcc_vote_val = get_effective_result(nopmi_chg_jeita->fcc_votable);
 	/* JEITA battery temp Standard */
 	pr_debug("jeita fcc_vote_val=%d lcd_status=%d",fcc_vote_val,g_nopmi_chg->lcd_status);
 	if (nopmi_chg_jeita->battery_temp >= nopmi_chg_jeita->dt.temp_t4_thres) {
-		pr_info("[SW_JEITA] Battery Temperature(%d) Battery Over high Temperature(%d) !!\n",
+		pr_debug("[SW_JEITA] Battery Temperature(%d) Battery Over high Temperature(%d) !!\n",
 			nopmi_chg_jeita->battery_temp,
 			nopmi_chg_jeita->dt.temp_t4_thres);
 		sw_jeita->sm = TEMP_ABOVE_T4;
@@ -370,13 +370,13 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 	} else if (nopmi_chg_jeita->battery_temp > nopmi_chg_jeita->dt.temp_t3_thres) {
 		/* control 45 degree to normal behavior */
 		if (nopmi_chg_jeita->battery_temp >= nopmi_chg_jeita->dt.temp_t4_thres_minus_x_degree) {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t4_thres_minus_x_degree,
 				nopmi_chg_jeita->dt.temp_t4_thres);
 			sw_jeita->charging = false;
 		} else {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t3_thres,
 				nopmi_chg_jeita->dt.temp_t4_thres);
@@ -399,9 +399,9 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 		    || ((sw_jeita->sm == TEMP_T1P5_TO_T2)
 			&& (nopmi_chg_jeita->battery_temp
 			    <= nopmi_chg_jeita->dt.temp_t2_thres_plus_x_degree))) {
-			pr_info("[SW_JEITA] Battery Temperature not recovery to normal temperature charging mode yet!!\n");
+			pr_debug("[SW_JEITA] Battery Temperature not recovery to normal temperature charging mode yet!!\n");
 		} else {
-			pr_info("[SW_JEITA] Battery Normal Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Normal Temperature(%d) between %d and %d !!\n",
 		                nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t2_thres,
 				nopmi_chg_jeita->dt.temp_t3_thres);
@@ -419,25 +419,25 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 		    && (nopmi_chg_jeita->battery_temp
 			<= nopmi_chg_jeita->dt.temp_t1p5_thres_plus_x_degree)) {
 			if (sw_jeita->sm == TEMP_T1_TO_T1P5) {
-				pr_info("[SW_JEITA] Battery Normal Temperatur(%d) between %d and %d !!\n",
+				pr_debug("[SW_JEITA] Battery Normal Temperatur(%d) between %d and %d !!\n",
 					nopmi_chg_jeita->battery_temp,
 					nopmi_chg_jeita->dt.temp_t1p5_thres_plus_x_degree,
 					nopmi_chg_jeita->dt.temp_t2_thres);
 			}
 			if (sw_jeita->sm == TEMP_T0_TO_T1) {
-				pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+				pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 					nopmi_chg_jeita->battery_temp,
 					nopmi_chg_jeita->dt.temp_t1_thres_plus_x_degree,
 					nopmi_chg_jeita->dt.temp_t1p5_thres);
 			}
 			if (sw_jeita->sm == TEMP_TN1_TO_T0) {
-				pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+				pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				 nopmi_chg_jeita->battery_temp,
 					nopmi_chg_jeita->dt.temp_t0_thres_plus_x_degree,
 					nopmi_chg_jeita->dt.temp_tn1_thres);
 			}
 		} else {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t1p5_thres,
 				nopmi_chg_jeita->dt.temp_t2_thres);
@@ -456,20 +456,20 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 			&& (nopmi_chg_jeita->battery_temp
 			<= nopmi_chg_jeita->dt.temp_t1_thres_plus_x_degree)) {
 		    if (sw_jeita->sm == TEMP_T0_TO_T1) {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				 nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t1_thres_plus_x_degree,
 				nopmi_chg_jeita->dt.temp_t1p5_thres);
 			}
 			if (sw_jeita->sm == TEMP_BELOW_T0) {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_tn1_thres,
 				nopmi_chg_jeita->dt.temp_tn1_thres_plus_x_degree);
 				sw_jeita->charging = false;
 			}
 		} else {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t1_thres,
 				nopmi_chg_jeita->dt.temp_t1p5_thres);
@@ -482,19 +482,19 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 			&& (nopmi_chg_jeita->battery_temp
 			<= nopmi_chg_jeita->dt.temp_t0_thres_plus_x_degree)) {
 			if (sw_jeita->sm == TEMP_BELOW_T0) {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_tn1_thres,
 				nopmi_chg_jeita->dt.temp_tn1_thres_plus_x_degree);
 				sw_jeita->charging = false;
 			} else if (sw_jeita->sm == TEMP_TN1_TO_T0) {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t0_thres_plus_x_degree,
 				nopmi_chg_jeita->dt.temp_tn1_thres);
 			}
 		} else {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t0_thres,
 				nopmi_chg_jeita->dt.temp_t1_thres);
@@ -505,13 +505,13 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 		if ((sw_jeita->sm == TEMP_BELOW_T0)
 			&& (nopmi_chg_jeita->battery_temp
 			<= nopmi_chg_jeita->dt.temp_tn1_thres_plus_x_degree)) {
-			pr_info("[SW_JEITA] 1Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
+			pr_debug("[SW_JEITA] 1Battery Temperature(%d) between %d and %d,not allow charging yet!!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_tn1_thres,
 				nopmi_chg_jeita->dt.temp_tn1_thres_plus_x_degree);
 			sw_jeita->charging = false;
 		} else {
-			pr_info("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
+			pr_debug("[SW_JEITA] Battery Temperature(%d) between %d and %d !!\n",
 				nopmi_chg_jeita->battery_temp,
 				nopmi_chg_jeita->dt.temp_t0_thres,
 				nopmi_chg_jeita->dt.temp_tn1_thres);
@@ -519,7 +519,7 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 			nopmi_chg_jeita->jeita_current_limit = nopmi_chg_jeita->dt.temp_tn1_to_t0_fcc;
 		}
 	} else {
-		pr_info("[SW_JEITA]Battery Temperature(%d) Battery below low Temperature(%d) !!\n",
+		pr_debug("[SW_JEITA]Battery Temperature(%d) Battery below low Temperature(%d) !!\n",
 		        nopmi_chg_jeita->battery_temp,
 			    nopmi_chg_jeita->dt.temp_t0_thres);
 		sw_jeita->sm = TEMP_BELOW_T0;
@@ -590,18 +590,18 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 	}
 	if(cp_charging_enabled) {
 		if(NOPMI_CHARGER_IC_MAXIM != nopmi_get_charger_ic_type()) {
-			pr_info("charge pump :sw_jeita->cv = 4608.\n");
+			pr_debug("charge pump :sw_jeita->cv = 4608.\n");
 			sw_jeita->cv = 4350; //if charger pump working set sw_chip fv:4608
 		}
 	}
 	if (nopmi_chg_jeita->battery_temp >= nopmi_chg_jeita->dt.temp_t4_plus_thres) {
 
 		sw_jeita->cv = nopmi_chg_jeita->dt.jeita_temp_t3_to_t4_cv;
-		pr_err("[sw-jeita] Battery Temperature(%d) Battery temp_t4_plus_thres(%d) sw_jeita->cv=%d nopmi_chg_jeita->jeita_current_limit=%d!!\n",
+		pr_debug("[sw-jeita] Battery Temperature(%d) Battery temp_t4_plus_thres(%d) sw_jeita->cv=%d nopmi_chg_jeita->jeita_current_limit=%d!!\n",
 			nopmi_chg_jeita->battery_temp,
 			nopmi_chg_jeita->dt.temp_t4_plus_thres,sw_jeita->cv,nopmi_chg_jeita->jeita_current_limit);
 	}
-	pr_err("[sw-jeita] write before sw_jeita->cv=%d nopmi_chg_jeita->jeita_current_limit=%d!!\n",sw_jeita->cv,nopmi_chg_jeita->jeita_current_limit);
+	pr_debug("[sw-jeita] write before sw_jeita->cv=%d nopmi_chg_jeita->jeita_current_limit=%d!!\n",sw_jeita->cv,nopmi_chg_jeita->jeita_current_limit);
 	if(nopmi_chg_jeita->fcc_votable)
 	{
 		vote(nopmi_chg_jeita->fcc_votable, JEITA_VOTER, true, nopmi_chg_jeita->jeita_current_limit+1);
@@ -627,7 +627,7 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 	/* set term current after temperature changed */
 	pd_active = nopmi_chg_jeita_get_pd_active(nopmi_chg_jeita);
 	afc_active = nopmi_chg_jeita_get_afc_active(nopmi_chg_jeita);
-	pr_info("get pd_active: %d  afc_active: %d\n", pd_active, afc_active);
+	pr_debug("get pd_active: %d  afc_active: %d\n", pd_active, afc_active);
 	if ((pd_active == 1) || (afc_active == 1)) {
 		sw_jeita->term_curr = MAIN_QUICK_CHARGE_ITERM;
 	} else {
@@ -641,7 +641,7 @@ static void nopmi_chg_handle_jeita_current(struct nopmi_chg_jeita_st *nopmi_chg_
 		pr_err("Couldn't set term curr to %d, rc:%d\n", sw_jeita->term_curr, ret);
 	}
 
-	pr_info("[SW_JEITA]preState:%d newState:%d temp:%d cv:%d,%d nopmi_chg_jeita->jeita_current_limit:%d, term_curr:%d,%d, batt_id:%d, pd_active:%d\n",
+	pr_debug("[SW_JEITA]preState:%d newState:%d temp:%d cv:%d,%d nopmi_chg_jeita->jeita_current_limit:%d, term_curr:%d,%d, batt_id:%d, pd_active:%d\n",
 	sw_jeita->pre_sm, sw_jeita->sm, nopmi_chg_jeita->battery_temp,
 	sw_jeita->cv, chg1_cv, nopmi_chg_jeita->jeita_current_limit, sw_jeita->term_curr,
 	term_curr_pre, nopmi_chg_jeita->battery_id, pd_active);
@@ -669,7 +669,7 @@ static void nopmi_chg_handle_jeita(struct nopmi_chg_jeita_st *nopmi_chg_jeita)
 				//nopmi_chg_jeita_set_charger_enabled(nopmi_chg_jeita, false);
 				//main_set_charge_enable(false);
 				ret = nopmi_chg_set_iio_channel(chg, NOPMI_MAIN, MAIN_CHARGE_ENABLED, 0);
-				pr_info("%s ret=%d\n", __func__, ret);
+				pr_debug("%s ret=%d\n", __func__, ret);
 				break;
 			case NOPMI_CHARGER_IC_SC:
 				break;
@@ -686,7 +686,7 @@ static void nopmi_chg_handle_jeita(struct nopmi_chg_jeita_st *nopmi_chg_jeita)
 					//nopmi_chg_jeita_set_charger_enabled(nopmi_chg_jeita, true);
 					//main_set_charge_enable(true);
 					ret = nopmi_chg_set_iio_channel(chg, NOPMI_MAIN, MAIN_CHARGE_ENABLED, 1);
-					pr_info("%s ret=%d\n", __func__, ret);
+					pr_debug("%s ret=%d\n", __func__, ret);
 					break;
 				case NOPMI_CHARGER_IC_SC:
 					break;
@@ -703,7 +703,7 @@ static void nopmi_chg_jeita_workfunc(struct work_struct *work)
 	struct nopmi_chg_jeita_st *chg_jeita = container_of(work,
 		struct nopmi_chg_jeita_st, jeita_work.work);
 
-	pr_info("enter.\n");
+	pr_debug("enter.\n");
 	if (!g_nopmi_chg->usb_online){
 		pr_debug("usb not present,return!\n");
 		return;
@@ -758,7 +758,7 @@ static void nopmi_chg_jeita_state_init(struct nopmi_chg_jeita_st *nopmi_chg_jeit
 		else
 			sw_jeita->sm = TEMP_BELOW_T0;
 		
-		pr_info("[SW_JEITA] tmp:%d sm:%d\n",
+		pr_debug("[SW_JEITA] tmp:%d sm:%d\n",
 			nopmi_chg_jeita->battery_temp, sw_jeita->sm);
 	}
 }
@@ -768,12 +768,12 @@ int nopmi_chg_jeita_init(struct nopmi_chg_jeita_st *nopmi_chg_jeita)
 	int rc = 0;
 	g_nopmi_chg_jeita = nopmi_chg_jeita;
 
-	pr_info("enter.\n");
+	pr_debug("enter.\n");
 	if (!nopmi_chg_jeita->sw_jeita ) {
 		nopmi_chg_jeita->sw_jeita = kmalloc(sizeof(struct sw_jeita_data), GFP_KERNEL);
 		if(!nopmi_chg_jeita->sw_jeita)
 		{
-			pr_err(" nopmi_chg_jeita_init Failed to allocate memory\n");
+			pr_debug(" nopmi_chg_jeita_init Failed to allocate memory\n");
 			return -ENOMEM;
 		}
 	}
@@ -794,7 +794,7 @@ int nopmi_chg_jeita_deinit(struct nopmi_chg_jeita_st *nopmi_chg_jeita)
 	int rc = 0;
 	g_nopmi_chg_jeita = NULL;
 
-	pr_info("enter.\n");
+	pr_debug("enter.\n");
 	if (!nopmi_chg_jeita->sw_jeita ) {
 		cancel_delayed_work_sync(&nopmi_chg_jeita->jeita_work);
 		kfree(nopmi_chg_jeita->sw_jeita);

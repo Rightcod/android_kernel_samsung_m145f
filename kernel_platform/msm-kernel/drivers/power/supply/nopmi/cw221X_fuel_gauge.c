@@ -271,7 +271,7 @@ static int cw_write_profile(struct i2c_client *client, unsigned char const buf[]
 			return ret;
 		}
 	}
-	printk("updatettttttttttttttttttttttttttttt", ret);
+	pr_debug("update ret=%d\n", ret);
 	return ret;
 }
 

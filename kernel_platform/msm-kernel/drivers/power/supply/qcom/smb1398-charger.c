@@ -1232,7 +1232,7 @@ static bool is_adapter_in_cc_mode(struct smb1398_chip *chip)
 
 	rc = cp_read_iio_prop(chip, QPNP_SMB5, ADAPTER_CC_MODE, &val);
 	if (rc < 0) {
-		dev_err(chip->dev, "Couldn't get ADAPTER_CC_MODE, rc=%d\n");
+		dev_err(chip->dev, "Couldn't get ADAPTER_CC_MODE, rc=%d\n", rc);
 		return false;
 	}
 

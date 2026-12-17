@@ -216,7 +216,7 @@ static int __upm6918_write_reg(struct upm6918 *upm, int reg, u8 val)
 
 	ret = i2c_smbus_write_byte_data(upm->client, reg, val);
 	if (ret < 0) {
-		pr_err("i2c write fail: can't write 0x%02X to reg 0x%02X: %d\n",
+		pr_debug("i2c write fail: can't write 0x%02X to reg 0x%02X: %d\n",
 		       val, reg, ret);
 		return ret;
 	}
@@ -563,7 +563,7 @@ void tcpc_upm6918_exit_hiz_mode(void)
 {
   	if(upm6918_ic_flag)
           return;
-	pr_err("tcpc exit hiz!!!\n");
+	pr_debug("tcpc exit hiz!!!\n");
 	upm6918_set_input_volt_limit(g_upm,4600);
 	upm6918_set_acovp_threshold(g_upm,14000);
 	//upm6918_exit_hiz_mode(g_upm);
@@ -576,7 +576,7 @@ void tcpc_upm6918_enter_hiz_mode(void)
   	if(upm6918_ic_flag)
           return;
 	upm6918_set_input_volt_limit(g_upm,6000);
-	pr_err("tcpc enter hiz!!!\n");
+	pr_debug("tcpc enter hiz!!!\n");
 	//upm6918_enter_hiz_mode(g_upm);
 }
 EXPORT_SYMBOL_GPL(tcpc_upm6918_enter_hiz_mode);
@@ -771,7 +771,7 @@ static int upm6918_request_dpdm(struct upm6918 *upm, bool enable)
 
 	if (enable) {
 		if (upm->dpdm_reg && !upm->dpdm_enabled) {
-		pr_err("enabling DPDM regulator\n");
+		pr_debug("enabling DPDM regulator\n");
 		ret = regulator_enable(upm->dpdm_reg);
 		if (ret < 0)
 			pr_err("Couldn't enable dpdm regulator ret=%d\n", ret);
@@ -780,7 +780,7 @@ static int upm6918_request_dpdm(struct upm6918 *upm, bool enable)
 		}
 	} else {
 		if (upm->dpdm_reg && upm->dpdm_enabled) {
-			pr_err("disabling DPDM regulator\n");
+			pr_debug("disabling DPDM regulator\n");
 			ret = regulator_disable(upm->dpdm_reg);
 			if (ret < 0)
 				pr_err("Couldn't disable dpdm regulator ret=%d\n", ret);
@@ -821,7 +821,7 @@ static struct upm6918_platform_data *upm6918_parse_dt(struct device_node *np,
 	} else
 		upm->intr_gpio = ret;
 
-	pr_err("%s intr_gpio = %u\n",
+	pr_debug("%s intr_gpio = %u\n",
 			    __func__, upm->intr_gpio);
 
 	upm->chg_det_enable =
@@ -927,7 +927,7 @@ static int upm6918_get_charger_type(struct upm6918 *upm, int *type)
 	vbus_stat = (reg_val & REG08_VBUS_STAT_MASK);
 	vbus_stat >>= REG08_VBUS_STAT_SHIFT;
 
-	pr_err("reg08: 0x%02x\n", reg_val);
+	pr_debug("reg08: 0x%02x\n", reg_val);
 
 	if(vbus_stat == REG08_VBUS_TYPE_SDP && upm->unknown_type_recheck_cnt < 2) {
 		if(!upm->pr_flag)
@@ -935,7 +935,7 @@ static int upm6918_get_charger_type(struct upm6918 *upm, int *type)
 		else
 			goto charger_type;
 		msleep(5);
-		pr_err("xlog\n");
+		pr_debug("xlog\n");
 		upm6918_force_dpdm(upm);
 		msleep(5);
         	upm->unknown_type_recheck = true;
@@ -972,7 +972,7 @@ charger_type:
 	}
 
 	if (chg_type == POWER_SUPPLY_USB_TYPE_UNKNOWN) {
-		pr_err("unknown type\n");
+		pr_debug("unknown type\n");
 	} else if (chg_type == POWER_SUPPLY_USB_TYPE_SDP ||
 		chg_type == POWER_SUPPLY_USB_TYPE_CDP ||
 		chg_type == POWER_SUPPLY_USB_TYPE_FLOAT) {
@@ -987,7 +987,7 @@ charger_type:
 		upm6918_set_chargecurrent(upm, upm6918_chg_current);
 
 	} else {
-		pr_err("dcp deteced\n");
+		pr_debug("dcp deteced\n");
 		upm6918_set_chargecurrent(upm, CHG_AFC_CURR_MAX);
 		upm6918_enable_hvdcp(upm, true);
 		upm6918_set_dp(upm, REG0C_DPDM_OUT_0P6V);
@@ -1002,7 +1002,7 @@ charger_type:
 			upm6918_set_input_current_limit(upm, 1200);
 			upm6918_set_chargecurrent(upm, 1200);
 	}
-	pr_info("chg_type: %d,pd_active:%d\n", chg_type,upm->pd_active);
+	pr_debug("chg_type: %d,pd_active:%d\n", chg_type,upm->pd_active);
 	*type = chg_type;
     	upm->unknown_type_recheck = false;
 
@@ -1025,7 +1025,7 @@ void upm6918_dump_regs(struct upm6918 *upm)
 		} else
 			len += snprintf(buf + len, PAGE_SIZE, "%02x:%02x ", addr, val);
 	}
-	pr_info("%s\n", buf);
+	pr_debug("%s\n", buf);
 }
 EXPORT_SYMBOL_GPL(upm6918_dump_regs);
 static int upm6918_set_usb(struct upm6918 *upm, bool online_val)
@@ -1053,7 +1053,7 @@ static irqreturn_t upm6918_irq_handler(int irq, void *data)
 	bool prev_vbus_gd;
     struct upm6918 *upm = (struct upm6918 *)data;
 
-	pr_err("upm6918 irq enter\n");
+	pr_debug("upm6918 irq enter\n");
 	upm6918_dump_regs(upm);
 
 	ret = upm6918_read_byte(upm, UPM6918_REG_0A, &reg_val);
@@ -1073,7 +1073,7 @@ static irqreturn_t upm6918_irq_handler(int irq, void *data)
 	upm->power_good = !!(reg_val & REG08_PG_STAT_MASK);
 
 	if (!prev_vbus_gd && upm->vbus_gd) {
-		pr_err("adapter/usb inserted\n");
+		pr_debug("adapter/usb inserted\n");
 		if(!upm->pr_flag)
 		{
 			upm6918_request_dpdm(upm, true);
@@ -1095,7 +1095,7 @@ static irqreturn_t upm6918_irq_handler(int irq, void *data)
 		upm6918_set_iio_channel(upm, NOPMI, NOPMI_CHG_CHARGER_AFC,upm->charge_afc);
 		upm6918_set_usb(upm, false);
 		//schedule_delayed_work(&upm->psy_dwork, 0);
-		pr_err("adapter/usb removed\n");
+		pr_debug("adapter/usb removed\n");
 		vote(upm->usb_icl_votable, DCP_CHG_VOTER, false, 0);
 		vote(upm->usb_icl_votable, PD_CHG_VOTER, false, 0);
 		vote(upm->fcc_votable, DCP_CHG_VOTER, false, 0);
@@ -1117,7 +1117,7 @@ static irqreturn_t upm6918_irq_handler(int irq, void *data)
 		ret = upm6918_get_charger_type(upm, &upm->psy_usb_type);
         if (!upm->unknown_type_recheck) {
     		msleep(600);
-    		pr_err("--%s:delay 600ms psy changed",__func__);
+    		pr_debug("--%s:delay 600ms psy changed",__func__);
     		upm6918_power_changed(upm);
         }
 		//schedule_delayed_work(&upm->psy_dwork, 0);
@@ -1143,7 +1143,7 @@ static int upm6918_register_interrupt(struct upm6918 *upm)
 				      __func__, upm->client->irq);
 		return upm->client->irq;
 	}
-	pr_err("%s irq = %d\n", __func__, upm->client->irq);
+	pr_debug("%s irq = %d\n", __func__, upm->client->irq);
 
 	ret = devm_request_threaded_irq(upm->dev, upm->client->irq, NULL,
 					upm6918_irq_handler,
@@ -1228,7 +1228,7 @@ static void upm6918_inform_prob_dwork_handler(struct work_struct *work)
 			//upm6918_set_input_volt_limit(upm,4600);
 			upm6918_set_input_current_limit(upm, 1200);
 			upm6918_set_chargecurrent(upm, 1200);
-			pr_err("%s: set current in prob\n", __func__);
+			pr_debug("%s: set current in prob\n", __func__);
 	}
 }
 
@@ -1310,7 +1310,7 @@ static bool is_nopmi_chg_chan_valid(struct upm6918 *upm,
 			rc = PTR_ERR(upm->nopmi_chg_ext_iio_chans[chan]);
 			if (rc == -EPROBE_DEFER)
 				upm->nopmi_chg_ext_iio_chans[chan] = NULL;
-			pr_err("nopmi_chg_chan_valid failed to get IIO channel %s, rc=%d\n",
+			pr_debug("nopmi_chg_chan_valid failed to get IIO channel %s, rc=%d\n",
 				nopmi_chg_ext_iio_chan_name[chan], rc);
 			return false;
 		}
@@ -1363,14 +1363,14 @@ int upm6918_set_iio_channel(struct upm6918 *upm,
 	switch (type) {
 	case DS28E16:
 		if (!is_ds_chan_valid(upm, channel)){
-			pr_err("%s: iio_type is DS28E16 \n",__func__);
+			pr_debug("%s: iio_type is DS28E16 \n",__func__);
 			return -ENODEV;
 		}
 		iio_chan_list = upm->ds_ext_iio_chans[channel];
 		break;
 	case BMS:
 		if (!is_bms_chan_valid(upm, channel)){
-			pr_err("%s: iio_type is BMS \n",__func__);
+			pr_debug("%s: iio_type is BMS \n",__func__);
 			return -ENODEV;
 		}
 			
@@ -1378,14 +1378,14 @@ int upm6918_set_iio_channel(struct upm6918 *upm,
 		break;
 	case NOPMI:
 		if (!is_nopmi_chg_chan_valid(upm, channel)){
-			pr_err("%s: iio_type is NOPMI \n",__func__);
+			pr_debug("%s: iio_type is NOPMI \n",__func__);
 			return -ENODEV;
 		}
 		iio_chan_list = upm->nopmi_chg_ext_iio_chans[channel];
 		break;
 	default:
 		pr_err_ratelimited("iio_type %d is not supported\n", type);
-		pr_err("iio_type %d is not supported\n", type);
+		pr_debug("iio_type %d is not supported\n", type);
 		return -EINVAL;
 	}
 	rc = iio_write_channel_raw(iio_chan_list, val);
@@ -1474,7 +1474,7 @@ static int upm6918_tcpc_notifier_call(struct notifier_block *pnb,
 				break;
 			case PD_CONNECT_PE_READY_SNK:
 			case PD_CONNECT_PE_READY_SNK_PD30:
-				pr_err("ch_log --event[0x%lx]  pd_state[%d]\n",event,noti->pd_state.connected);
+				pr_debug("ch_log --event[0x%lx]  pd_state[%d]\n",event,noti->pd_state.connected);
 				if(upm->psy_usb_type == POWER_SUPPLY_USB_TYPE_SDP){
 					//upm6918_set_input_volt_limit(upm,4600);
 					upm6918_set_input_current_limit(upm, 1200);
@@ -1490,12 +1490,12 @@ static int upm6918_tcpc_notifier_call(struct notifier_block *pnb,
 		    (noti->typec_state.new_state == TYPEC_ATTACHED_SNK ||
 		    noti->typec_state.new_state == TYPEC_ATTACHED_CUSTOM_SRC ||
 		    noti->typec_state.new_state == TYPEC_ATTACHED_NORP_SRC)) {
-			pr_err("%s:USB Plug in, cc_or_pol = %d, state = %d vbus_stat=%d\n",__func__,
+			pr_debug("%s:USB Plug in, cc_or_pol = %d, state = %d vbus_stat=%d\n",__func__,
 					noti->typec_state.polarity, noti->typec_state.new_state, vbus_stat);
 			//if( upm6918_get_vbus_type(upm) == UPM6918_VBUS_NONE || upm6918_get_vbus_type(upm) ==  UPM6918_VBUS_UNKNOWN
 			//		|| upm->chg_type == POWER_SUPPLY_TYPE_UNKNOWN) {
 			if (vbus_stat == REG08_VBUS_TYPE_NONE) {
-				pr_err("%s vbus type is none, do force dpdm now.\n",__func__);
+				pr_debug("%s vbus type is none, do force dpdm now.\n",__func__);
 				upm6918_init_device(upm);
 				upm6918_request_dpdm(upm, true);
 			}
@@ -1512,33 +1512,33 @@ static int upm6918_tcpc_notifier_call(struct notifier_block *pnb,
 			noti->typec_state.old_state == TYPEC_ATTACHED_SRC)
 			&& noti->typec_state.new_state == TYPEC_UNATTACHED) {
 			typec_mode = QTI_POWER_SUPPLY_TYPEC_NONE;
-			pr_err("USB Plug out\n");
+			pr_debug("USB Plug out\n");
 			upm6918_request_dpdm(upm, false);
 			upm->pr_flag = false;
 		} else if (noti->typec_state.old_state == TYPEC_ATTACHED_SRC &&
 			noti->typec_state.new_state == TYPEC_ATTACHED_SNK) {
-			pr_err("Source_to_Sink \n");
+			pr_debug("Source_to_Sink \n");
 			typec_mode = QTI_POWER_SUPPLY_TYPEC_SINK;
 		}  else if (noti->typec_state.old_state == TYPEC_ATTACHED_SNK &&
 			noti->typec_state.new_state == TYPEC_ATTACHED_SRC) {
 			typec_mode = get_source_mode(noti);
-			pr_err("Sink_to_Source \n");
+			pr_debug("Sink_to_Source \n");
 		}
 		if(typec_mode >= QTI_POWER_SUPPLY_TYPEC_NONE && typec_mode <= QTI_POWER_SUPPLY_TYPEC_NON_COMPLIANT)
 			upm6918_set_typec_mode(upm, typec_mode);
 		break;
 
 	case TCP_NOTIFY_SOURCE_VBUS:
-		pr_err("vbus_on:%d TCP_NOTIFY_SOURCE_VBUS\n", vbus_on);
+		pr_debug("vbus_on:%d TCP_NOTIFY_SOURCE_VBUS\n", vbus_on);
 		if ((noti->vbus_state.mv == TCPC_VBUS_SOURCE_0V) && (vbus_on)) {
 			/* disable OTG power output */
-			pr_err("otg plug out and power out !\n");
+			pr_debug("otg plug out and power out !\n");
 			vbus_on = false;
 			upm6918_set_otg(upm, false);
 			upm6918_request_dpdm(upm, false);
 		} else if ((noti->vbus_state.mv == TCPC_VBUS_SOURCE_5V) && (!vbus_on)) {
 			/* enable OTG power output */
-			pr_err("otg plug in and power on !\n");
+			pr_debug("otg plug in and power on !\n");
 			vbus_on = true;
 			upm6918_request_dpdm(upm, false);
 			upm6918_set_otg(upm, true);
@@ -1546,7 +1546,7 @@ static int upm6918_tcpc_notifier_call(struct notifier_block *pnb,
 		}
 		break;
 	case TCP_NOTIFY_PR_SWAP:
-		    pr_err("[ch_log]: otg pr_swap start\n");
+		    pr_debug("[ch_log]: otg pr_swap start\n");
 		    upm->pr_flag = true;
 		break;
 	}
@@ -1578,7 +1578,7 @@ static void upm6918_register_tcpc_notify_dwork_handler(struct work_struct *work)
   
     if(upm->tcpc->typec_state == ATTACHEDSRC)
     {
-	pr_err("otg plug in and power on !\n");
+	pr_debug("otg plug in and power on !\n");
 	vbus_on = true;
 	upm6918_request_dpdm(upm, false);
 	upm6918_set_otg(upm, true);
@@ -1598,7 +1598,7 @@ static int upm6918_detect_device(struct upm6918 *upm)
 	}
 
 	if (upm->part_no != REG0B_PN_UPM6918) {
-		pr_err("part number is not upm6918dl, data:0x%x\n", data);
+		pr_debug("part number is not upm6918dl, data:0x%x\n", data);
 		ret = -EINVAL;
 	}
 
@@ -1684,7 +1684,7 @@ static int upm6918_get_pd_active(struct upm6918 *upm)
 		pr_err("tcpc_dev is null\n");
 	else {
 		rc = tcpm_get_pd_connect_type(upm->tcpc);
-		pr_err("%s: pd is %d\n", __func__, rc);
+		pr_debug("%s: pd is %d\n", __func__, rc);
 		if ((rc == PD_CONNECT_PE_READY_SNK_APDO) || (rc == PD_CONNECT_PE_READY_SNK_PD30)
 			|| (rc == PD_CONNECT_PE_READY_SNK)) {
 			pd_active = 1;
@@ -1708,7 +1708,7 @@ static int upm6918_get_pdo_active(struct upm6918 *upm)
 		pr_err("tcpc_dev is null\n");
 	else {
 		rc = tcpm_get_pd_connect_type(upm->tcpc);
-		pr_err("%s: pdo is %d\n", __func__, rc);
+		pr_debug("%s: pdo is %d\n", __func__, rc);
 		if ((rc == PD_CONNECT_PE_READY_SNK_PD30) || (rc == PD_CONNECT_PE_READY_SNK)) {
 			pdo_active = 1;
 		} else {
@@ -1762,11 +1762,11 @@ static void upm6918_disable_afc_dwork(struct work_struct *work)
 		afc_icharge_current = CHG_AFC_CURR_MAX;
 	}
 
-	pr_err("%s: afc_code=%x\n", __func__,afc_code);
+	pr_debug("%s: afc_code=%x\n", __func__,afc_code);
 
 	ret = afc_set_voltage_workq(afc_code);
 	if (!ret) {
-		pr_info("set afc adapter iindpm\n");
+		pr_debug("set afc adapter iindpm\n");
 		upm6918_set_input_current_limit(upm, afc_icl_current);
 		upm6918_set_chargecurrent(upm, afc_icharge_current);
 	}
@@ -1789,7 +1789,7 @@ static void upm6918_hvdcp_dwork(struct work_struct *work)
 	int pd_pdo_active = 0;
 	struct upm6918 *upm = container_of(
 		work, struct upm6918, hvdcp_dwork.work);
-	pr_err("is_disble_afc=%d\n", upm->is_disble_afc);
+	pr_debug("is_disble_afc=%d\n", upm->is_disble_afc);
 	if (upm->is_disble_afc) {
 		afc_code = AFC_COMMIN_CHARGE_POWER_CODE;
 		afc_icl_current = AFC_COMMON_ICL_CURR_MAX;
@@ -1799,11 +1799,11 @@ static void upm6918_hvdcp_dwork(struct work_struct *work)
 	}
 	ret = afc_set_voltage_workq(afc_code);
 	if (!ret) {
-		pr_err("set afc adapter iindpm to 1700mA\n");
+		pr_debug("set afc adapter iindpm to 1700mA\n");
 		upm6918_set_input_current_limit(upm, afc_icl_current);
 		upm->charge_afc = 1;
 		upm6918_set_iio_channel(upm, NOPMI, NOPMI_CHG_CHARGER_AFC,upm->charge_afc);
-		pr_err("ch_log_afc   pd_active[%d]   charge_afc[%d]\n",upm->pd_active,upm->charge_afc);
+		pr_debug("ch_log_afc   pd_active[%d]   charge_afc[%d]\n",upm->pd_active,upm->charge_afc);
 		upm6918_set_term_current(upm, AFC_CHARGE_ITERM);
 		if (upm->is_disble_afc) {
 			upm6918_set_chargecurrent(upm, CHG_AFC_COMMON_CURR_MAX);
@@ -1822,7 +1822,7 @@ static void upm6918_hvdcp_dwork(struct work_struct *work)
 			vote(upm->usb_icl_votable, DCP_CHG_VOTER, true, DCP_ICL_CURR_MAX);
 		}
 		upm->charge_afc = 0;
-		pr_err("ch_log_qc   pd_active[%d] pd_pdo_active[%d]  charge_afc[%d]\n",upm->pd_active,pd_pdo_active,upm->charge_afc);
+		pr_debug("ch_log_qc   pd_active[%d] pd_pdo_active[%d]  charge_afc[%d]\n",upm->pd_active,pd_pdo_active,upm->charge_afc);
 		if (!upm->pd_active) {
 			schedule_delayed_work(&upm->hvdcp_qc20_dwork, msecs_to_jiffies(300));
 		}
@@ -1871,7 +1871,7 @@ static void upm6918_hvdcp_qc20_dwork(struct work_struct *work)
 	}
 
 	msleep(300);
-	pr_err("hvdcp qc20 detected\n");
+	pr_debug("hvdcp qc20 detected\n");
 
 	if (upm->cp_psy == NULL)
 	{
@@ -1882,7 +1882,7 @@ static void upm6918_hvdcp_qc20_dwork(struct work_struct *work)
 		}
 	}
 	power_supply_get_property(upm->cp_psy, POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE, &pval);
-	pr_err("ch_log_qc [vbus][%d] [pd_active][%d]\n",pval.intval,upm->pd_active);
+	pr_debug("ch_log_qc [vbus][%d] [pd_active][%d]\n",pval.intval,upm->pd_active);
 	if (pval.intval > 8000  && !upm->pd_active) {
 		upm6918_set_input_current_limit(upm, AFC_ICL_CURR_MAX);
 		upm6918_set_chargecurrent(upm, CHG_AFC_CURR_MAX);
@@ -1935,7 +1935,7 @@ int upm6918_extcon_init(struct upm6918 *upm)
 {
 	int rc;
 
-	pr_info("start !\n");
+	pr_debug("start !\n");
 
 	if(!upm){
 		pr_err("upm is NULL,Fail !\n");
@@ -2058,7 +2058,7 @@ static int upm6918_charger_get_property(struct power_supply *psy,
 			ret = -EINVAL;
 			break;
 	}
-	pr_info("prop:%d, ret:%d, val->intval:%d\n", psp, ret, val->intval);
+	pr_debug("prop:%d, ret:%d, val->intval:%d\n", psp, ret, val->intval);
 
 	return ret;
 }
@@ -2123,7 +2123,7 @@ static int upm6918_charger_is_writeable(struct power_supply *psy,
 
 static int upm6918_charger_psy_register(struct upm6918 *upm)
 {
-	pr_info("start !\n");
+	pr_debug("start !\n");
 
 	if(!upm){
 		pr_err("upm is NULL,Fail !\n");
@@ -2148,7 +2148,7 @@ static int upm6918_charger_psy_register(struct upm6918 *upm)
         return PTR_ERR(upm->charger_psy);
     }
 
-    pr_err("%s power supply register successfully\n", upm->chg_psy_desc.name);
+    pr_debug("%s power supply register successfully\n", upm->chg_psy_desc.name);
 
     return 0;
 }
@@ -2219,7 +2219,7 @@ static int upm6918_iio_read_raw(struct iio_dev *indio_dev,
 		break;
 	}
 
-	pr_info("read IIO channel %d, rc = %d, val1 = %d\n", chan->channel, rc, val1);
+	pr_debug("read IIO channel %d, rc = %d, val1 = %d\n", chan->channel, rc, *val1);
 	if (rc < 0) {
 		pr_err("Couldn't read IIO channel %d, rc = %d\n",
 			chan->channel, rc);
@@ -2240,35 +2240,35 @@ static int upm6918_iio_write_raw(struct iio_dev *indio_dev,
 		return -EINVAL;
 	}
 
-	pr_info("Write IIO channel %d, val = %d\n", chan->channel, val1);
+	pr_debug("Write IIO channel %d, val = %d\n", chan->channel, val1);
 	switch (chan->channel) {
 	case PSY_IIO_CHARGE_TYPE:
 		upm->chg_type = val1;
 		break;
 	case PSY_IIO_CHARGE_ENABLED:
 		upm6918_enable_charger(upm);
-		 pr_err("Write IIO channel %d, val = %d\n", chan->channel, val1);
+		 pr_debug("Write IIO channel %d, val = %d\n", chan->channel, val1);
 		break;
 	case PSY_IIO_CHARGE_DISABLE:
 		upm6918_disable_charger(upm);
-		pr_err("Write IIO channel %d, val = %d\n", chan->channel, val1);
+		pr_debug("Write IIO channel %d, val = %d\n", chan->channel, val1);
 		break;
 	case PSY_IIO_CHARGE_AFC_DISABLE:
 		upm->is_disble_afc = val1;
 
 		if (upm->is_disble_afc_backup != upm->is_disble_afc) {
 			if (upm->charge_afc == 1) {
-				pr_err("disable afc\n");
+				pr_debug("disable afc\n");
 				upm6918_disable_afc(upm);
 			} else if ((upm6918_get_pdo_active(upm) == 1)) {
-				pr_err("disable pdo\n");
+				pr_debug("disable pdo\n");
 				upm6918_disable_pdo(upm);
 			}
 			upm->is_disble_afc_backup = upm->is_disble_afc;
 		} else {
-			pr_info("No changes, no need adjust vbus\n");
+			pr_debug("No changes, no need adjust vbus\n");
 		}
-		pr_err("%s: is_disble_afc=%d\n", __func__, upm->is_disble_afc);
+		pr_debug("%s: is_disble_afc=%d\n", __func__, upm->is_disble_afc);
 		break;
 	default:
 		pr_err("Unsupported upm6918 IIO chan %d\n", chan->channel);
@@ -2277,7 +2277,7 @@ static int upm6918_iio_write_raw(struct iio_dev *indio_dev,
 	}
 
 	if (rc < 0){
-		pr_err("Couldn't write IIO channel %d, rc = %d\n",
+		pr_debug("Couldn't write IIO channel %d, rc = %d\n",
 			chan->channel, rc);
 		return rc;
 	}
@@ -2319,7 +2319,7 @@ static int upm6918_init_iio_psy(struct upm6918 *upm)
 	int num_iio_channels = ARRAY_SIZE(upm6918_iio_psy_channels);
 	int rc = 0, i = 0;
 
-	pr_info("start !\n");
+	pr_debug("start !\n");
 
 	if(!upm){
 		pr_err("upm is NULL,Fail !\n");
@@ -2367,9 +2367,9 @@ static int upm6918_init_iio_psy(struct upm6918 *upm)
 
 	rc = devm_iio_device_register(upm->dev, indio_dev);
 	if (rc)
-		pr_err("Failed to register upm6918 IIO device, rc=%d\n", rc);
+		pr_debug("Failed to register upm6918 IIO device, rc=%d\n", rc);
 
-	pr_info("upm6918 IIO device, rc=%d\n", rc);
+	pr_debug("upm6918 IIO device, rc=%d\n", rc);
 	return rc;
 }
 
@@ -2399,7 +2399,7 @@ static int upm6918_ext_init_iio_psy(struct upm6918 *upm)
 	upm->nopmi_chg_ext_iio_chans = devm_kcalloc(upm->dev,
 		ARRAY_SIZE(nopmi_chg_ext_iio_chan_name), sizeof(*upm->nopmi_chg_ext_iio_chans), GFP_KERNEL);
 	if (!upm->nopmi_chg_ext_iio_chans) {
-		pr_err("upm->nopmi_chg_ext_iio_chans is NULL!\n");
+		pr_debug("upm->nopmi_chg_ext_iio_chans is NULL!\n");
 		return -ENOMEM;
 	}
 	return 0;
@@ -2426,7 +2426,7 @@ static int fcc_vote_callback(struct votable *votable, void *data,
 		return rc;
 	}
 
-	pr_err("ch_log  fcc[%d]\n",fcc_ua);
+	pr_debug("ch_log  fcc[%d]\n",fcc_ua);
 
 	return 0;
 }
@@ -2448,7 +2448,7 @@ static int chg_dis_vote_callback(struct votable *votable, void *data,
 		return rc;
 	}
 
-	pr_info("disable:%d\n", disable);
+	pr_debug("disable:%d\n", disable);
 
 	return 0;
 }
@@ -2467,9 +2467,9 @@ static int fv_vote_callback(struct votable *votable, void *data,
 	if(fv_mv != 4200) //high temperature
 		fv_mv = sm5602_CV;
 	else
-		pr_err("high temperature,fv = %d\n",fv_mv);
+		pr_debug("high temperature,fv = %d\n",fv_mv);
   
-	pr_err("fv_vote_callback start");
+	pr_debug("fv_vote_callback start");
 	if (fv_mv < 0) {
 		pr_err("fv_mv: %d < 0, ERROR!\n", fv_mv);
 		return 0;
@@ -2489,11 +2489,11 @@ static int fv_vote_callback(struct votable *votable, void *data,
 		{
 			upm6918_update_bits(upm, UPM6918_REG_04, REG04_VREG_MASK,
 				   FLOAT_VOLTAGE_DEFAULT_UPM6918_PD_AFC_VAL << REG04_VREG_SHIFT);
-			pr_err("is pd or afc pd_active = %d,charge_afc = %d\n", upm->pd_active, upm->charge_afc);
+			pr_debug("is pd or afc pd_active = %d,charge_afc = %d\n", upm->pd_active, upm->charge_afc);
 		} else {
 			upm6918_update_bits(upm, UPM6918_REG_04, REG04_VREG_MASK,
 				   FLOAT_VOLTAGE_DEFAULT_UPM6918_VAL << REG04_VREG_SHIFT);
-			pr_err("not is pd or afc pd_active = %d,charge_afc = %d\n", upm->pd_active, upm->charge_afc);
+			pr_debug("not is pd or afc pd_active = %d,charge_afc = %d\n", upm->pd_active, upm->charge_afc);
 		}
 	} else if(fv_mv == FLOAT_VOLTAGE_STEP1_UPM6918) {
 		upm6918_update_bits(upm, UPM6918_REG_04, REG04_VREG_MASK,
@@ -2520,7 +2520,7 @@ static int fv_vote_callback(struct votable *votable, void *data,
             pr_err("read UPM6918_REG_04 failed, ret:%d\n", rc);
             return rc;
     }
-	pr_err("fv:%d,reg = %x\n", fv_mv, val);
+	pr_debug("fv:%d,reg = %x\n", fv_mv, val);
 	return 0;
 }
 
@@ -2543,7 +2543,7 @@ static int usb_icl_vote_callback(struct votable *votable, void *data,
 		pr_err("failed to set input current limit\n");
 		return rc;
 	}
-	pr_err("icl_ma[%d]\n",icl_ma);
+	pr_debug("icl_ma[%d]\n",icl_ma);
 
 	return 0;
 }
@@ -2560,7 +2560,7 @@ static int upm6918_charger_probe(
 	int vbus_stat = 0;
 	u8 reg_val = 0;
 
-	pr_err("upm6918_charger_probe start!\n");
+	pr_debug("upm6918_charger_probe start!\n");
 	if (!client->dev.of_node) {
 		pr_err(" client->dev.of_node is null!\n");
 		return -ENODEV;
@@ -2605,7 +2605,7 @@ static int upm6918_charger_probe(
 		}
 	} else {
 		if(!upm->tcpc->tcpc_pd_probe) {
-			pr_err("wait tcpc dev probe\n");
+			pr_debug("wait tcpc dev probe\n");
 			return -EPROBE_DEFER;
 		}
 	}
@@ -2626,7 +2626,7 @@ static int upm6918_charger_probe(
 
 	upm->platform_data = upm6918_parse_dt(node, upm);
 	if (!upm->platform_data) {
-		pr_err("No platform data provided.\n");
+		pr_debug("No platform data provided.\n");
 		ret = -EINVAL;
 		goto err_free;
 	}
@@ -2661,7 +2661,7 @@ static int upm6918_charger_probe(
 		upm->fcc_votable = NULL;
 		goto err_free;
 	}
-	pr_info("fcc_votable create successful !\n");
+	pr_debug("fcc_votable create successful !\n");
 
 	upm->chg_dis_votable = create_votable("CHG_DISABLE", VOTE_SET_ANY,
 					chg_dis_vote_callback, upm);
@@ -2671,7 +2671,7 @@ static int upm6918_charger_probe(
 		upm->chg_dis_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("chg_dis_votable create successful !\n");
+	pr_debug("chg_dis_votable create successful !\n");
 
 	upm->fv_votable = create_votable("FV", VOTE_MIN,
 					fv_vote_callback, upm);
@@ -2681,7 +2681,7 @@ static int upm6918_charger_probe(
 		upm->fv_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("fv_votable create successful !\n");
+	pr_debug("fv_votable create successful !\n");
 
 	upm->usb_icl_votable = create_votable("USB_ICL", VOTE_MIN,
 					usb_icl_vote_callback,
@@ -2692,7 +2692,7 @@ static int upm6918_charger_probe(
 		upm->usb_icl_votable = NULL;
 		goto destroy_votable;
 	}
-	pr_info("usb_icl_votable create successful !\n");
+	pr_debug("usb_icl_votable create successful !\n");
 
 	//vote(upm->fcc_votable, MAIN_SET_VOTER, true, 500); /*liwei mark temporarily*/
 	//vote(upm->fcc_votable, PROFILE_CHG_VOTER, true, CHG_FCC_CURR_MAX); /*liwei mark temporarily*/
@@ -2730,13 +2730,13 @@ static int upm6918_charger_probe(
 		upm6918_request_dpdm(upm,true);
 	}
 
-	pr_err("upm6918 probe successfully, Part Num:%d, Revision:%d\n!",
+	pr_debug("upm6918 probe successfully, Part Num:%d, Revision:%d\n!",
 	       upm->part_no, upm->revision);
 
 	return 0;
 
 destroy_votable:
-	pr_err("destory votable !\n");
+	pr_debug("destory votable !\n");
 	destroy_votable(upm->fcc_votable);
 	destroy_votable(upm->chg_dis_votable);
 	destroy_votable(upm->fv_votable);
@@ -2774,7 +2774,7 @@ static void upm6918_charger_shutdown(struct i2c_client *client)
 		return;
 	}
 
-	pr_err("entry_shipmode = %d\n",upm->entry_shipmode);
+	pr_debug("entry_shipmode = %d\n",upm->entry_shipmode);
 	if(upm->entry_shipmode) {
 		ret = upm6918_enter_hiz_mode(upm);
                 if (ret) {
@@ -2783,20 +2783,20 @@ static void upm6918_charger_shutdown(struct i2c_client *client)
                 }
 		ret = upm6918_disable_batfet(upm);
 		if (ret) {
-			pr_err("enable ship mode failed, upm6918 error\n");
+			pr_debug("enable ship mode failed, upm6918 error\n");
 			return;
 		} else {
 			ret = sp2130_set_adc(false);
 			if (!ret) {
 				ret = sm5602_set_shutdown(1);
 				if (!ret)
-					pr_err("enable ship mode succeeded, tsy battery will disconnet after 10s\n");
+					pr_debug("enable ship mode succeeded, tsy battery will disconnet after 10s\n");
 				else {
-					pr_err("enable ship mode failed, sm5602 error\n");
+					pr_debug("enable ship mode failed, sm5602 error\n");
 					return;
 				}
 			} else {
-				pr_err("enable ship mode failed, sp2130 error\n");
+				pr_debug("enable ship mode failed, sp2130 error\n");
 				return;
 			}
 		}

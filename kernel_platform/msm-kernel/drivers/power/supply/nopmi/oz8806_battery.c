@@ -1554,7 +1554,7 @@ static int oz8806_iio_read_raw(struct iio_dev *indio_dev,
 			break;
 	}
 
-	pr_err("Couldn't read IIO channel %d, val1 = %d\n",chan->channel, val1);
+	pr_debug("Couldn't read IIO channel %d, rc = %d, val1 = %d\n", chan->channel, rc, *val1);
 
 	if (rc < 0) {
 		pr_err("Couldn't read IIO channel %d, rc = %d\n",

@@ -1349,7 +1349,7 @@ static void sd76030_inform_psy_dwork_handler(struct work_struct *work)
 hvdcp_retry:
 		if (!atomic_read(&chip->vbus_gd))
 		{
-			bmt_dbg("hvdcp retry failed,vbus_gd is 0)\n", ret);
+			bmt_dbg("hvdcp retry failed, vbus_gd is 0 (%d)\n", ret);
 			return;
 		}
 		sd76030_charging_set_hvdcp20(chip,5);
@@ -2546,7 +2546,7 @@ static int sd76030_iio_read_raw(struct iio_dev *indio_dev,
 		break;
 	}
 
-	bmt_dbg("read IIO channel %d, rc = %d, val1 = %d\n", chan->channel, rc, val1);
+	bmt_dbg("read IIO channel %d, rc = %d, val1 = %d\n", chan->channel, rc, *val1);
 	if (rc < 0) {
 		pr_err("Couldn't read IIO channel %d, rc = %d\n",
 			chan->channel, rc);
