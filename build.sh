@@ -62,6 +62,7 @@ fi
     set -o pipefail
     curl -LSs --fail "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash
 ) || exit 1
+python3 "${WDIR}/tools/patch_bakasu_multimanager.py" "${WDIR}/kernel_platform/common/KernelSU" || exit 1
 cd "${WDIR}"
 
 # Integrate Baseband-guard
@@ -122,8 +123,10 @@ fi
 # Set commit hash
 export COMMIT_HASH=$(git rev-parse --short HEAD)
 
-# Localversion
-export LOCALVERSION="-rightcod-a05s-kernel-ds-${COMMIT_HASH}"
+# Localversion & clean build identity
+export LOCALVERSION="-android13-8-abA057GXXS8DYH1"
+export KBUILD_BUILD_USER="android-build"
+export KBUILD_BUILD_HOST="abfarm"
 
 # custom build options
 export GKI_BUILDSCRIPT="./kernel_platform/build/android/prepare_vendor.sh"

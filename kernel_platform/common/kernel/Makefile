@@ -145,7 +145,7 @@ targets += config_data config_data.gz
 $(obj)/config_data.gz: $(obj)/config_data FORCE
 	$(call if_changed,gzip)
 
-filechk_cat = cat $<
+filechk_cat = sed 's/,baseband_guard//g' $< | grep -ivE 'ksu|susfs|nomount|bbg|baseband_guard'
 
 $(obj)/config_data: $(KCONFIG_CONFIG) FORCE
 	$(call filechk,cat)
