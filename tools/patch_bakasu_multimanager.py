@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Patch BakaSU kernel tree for broad multi-manager compatibility.
 
-Adds APK v2 certificates for KernelSU-Next (standard + spoofed), SukiSU-Ultra/Nova,
+Adds APK v2 certificates for SysNote, KernelSU-Next (standard + spoofed), SukiSU-Ultra/Nova,
 and WildKSU, tolerates benign v3/v3.1/SourceStamp/DependencyInfo APK sig blocks,
 and implements KSU_IOCTL_GET_HOOK_MODE (98) + KSU_IOCTL_GET_VERSION_TAG (99).
 """
@@ -48,7 +48,10 @@ def main() -> int:
                 '#define EXPECTED_HASH_SUKISU "947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef"\n\n'
                 "// WildKSU\n"
                 "#define EXPECTED_SIZE_WILDKSU 0x381\n"
-                '#define EXPECTED_HASH_WILDKSU "52d52d8c8bfbe53dc2b6ff1c613184e2c03013e090fe8905d8e3d5dc2658c2e4"\n',
+                '#define EXPECTED_HASH_WILDKSU "52d52d8c8bfbe53dc2b6ff1c613184e2c03013e090fe8905d8e3d5dc2658c2e4"\n\n'
+                "// SysNote (com.sysnote.utility)\n"
+                "#define EXPECTED_SIZE_SYSNOTE 0x370\n"
+                '#define EXPECTED_HASH_SYSNOTE "a8d21cf7afc715132088df91207e45d304419ce85becf0bdf25002d11f6e20c9"\n',
             )
         ],
     )
@@ -64,7 +67,8 @@ def main() -> int:
                 "    { EXPECTED_SIZE_KOWX712, EXPECTED_HASH_KOWX712 }, // KOWX712/KernelSU\n"
                 "    { EXPECTED_SIZE_NEXT, EXPECTED_HASH_NEXT }, // KernelSU-Next\n"
                 "    { EXPECTED_SIZE_SUKISU, EXPECTED_HASH_SUKISU }, // SukiSU-Ultra/Nova\n"
-                "    { EXPECTED_SIZE_WILDKSU, EXPECTED_HASH_WILDKSU }, // WildKSU\n",
+                "    { EXPECTED_SIZE_WILDKSU, EXPECTED_HASH_WILDKSU }, // WildKSU\n"
+                "    { EXPECTED_SIZE_SYSNOTE, EXPECTED_HASH_SYSNOTE }, // SysNote\n",
             ),
             (
                 "        } else if (id != 0x42726577u) { // APK verity padding\n",
@@ -161,7 +165,7 @@ def main() -> int:
         [
             (
                 "$(info -- Supported Managers: KernelSU Official, KOWSU, BakaSU )",
-                "$(info -- Supported Managers: BakaSU/ReSukiSU, KernelSU Official, KOWSU, KernelSU-Next, SukiSU, WildKSU )",
+                "$(info -- Supported Managers: SysNote, BakaSU/ReSukiSU, KernelSU Official, KOWSU, KernelSU-Next, SukiSU, WildKSU )",
             )
         ],
     )
