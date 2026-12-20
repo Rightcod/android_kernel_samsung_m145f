@@ -123,10 +123,10 @@ fi
 # Set commit hash
 export COMMIT_HASH=$(git rev-parse --short HEAD)
 
-# Localversion & clean build identity
-export LOCALVERSION="-android13-8-abA057GXXS8DYH1"
-export KBUILD_BUILD_USER="android-build"
-export KBUILD_BUILD_HOST="abfarm"
+# Match stock A057GXXS8DYH1 UTS_RELEASE: setlocalversion appends -android13-8 + LOCALVERSION + -ab + BUILD_NUMBER
+# (_setup_env.sh already sets stock GKI build-user@build-host)
+export LOCALVERSION="-31192385"
+export BUILD_NUMBER="A057GXXS8DYH1"
 
 # custom build options
 export GKI_BUILDSCRIPT="./kernel_platform/build/android/prepare_vendor.sh"
@@ -140,6 +140,8 @@ export BUILD_OPTIONS=(
     BUILD_CHECK_FREEZED_ABI=0
     ABI_DEFINITION=""
     LTO="${LTO:-thin}"
+    LOCALVERSION="${LOCALVERSION}"
+    BUILD_NUMBER="${BUILD_NUMBER}"
 )
 
 #3. build kernel
