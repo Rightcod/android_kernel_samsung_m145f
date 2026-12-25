@@ -63,6 +63,10 @@ fi
     curl -LSs --fail "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash
 ) || exit 1
 python3 "${WDIR}/tools/patch_bakasu_multimanager.py" "${WDIR}/kernel_platform/common/KernelSU" || exit 1
+sh "${WDIR}/tools/add_sus_lineage_hide.sh" "${WDIR}/kernel_platform/common" || exit 1
+sh "${WDIR}/tools/add_sus_lineage_hide.sh" --check "${WDIR}/kernel_platform/common" || exit 1
+sh "${WDIR}/tools/selinux_hide_expand.sh" "${WDIR}/kernel_platform/common" || exit 1
+sh "${WDIR}/tools/selinux_hide_expand.sh" --check "${WDIR}/kernel_platform/common" || exit 1
 cd "${WDIR}"
 
 # Integrate Baseband-guard
