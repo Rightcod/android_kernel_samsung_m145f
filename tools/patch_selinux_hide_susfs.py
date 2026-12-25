@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Extend BakaSU selinux_hide_susfs.c with CONFIG_KSU_SELINUX_HIDE_EXPAND guards.
+
+In SUSFS-enabled kernels, BakaSU compiles selinux_hide_susfs.c instead of
+selinux_hide_auto.c. This script mirrors the SEL_ACCESS and SEL_CONTEXT
+blocked-context guards from selinux_hide_expand.sh into selinux_hide_susfs.c
+so CONFIG_KSU_SELINUX_HIDE_EXPAND=y actually takes effect with SUSFS.
+"""
+
+import pathlib
+import sys
+
+
+MARKER = "/* KSU_SELINUX_HIDE_EXPAND_SUSFS */"
+
+HELPERS = """#include <linux/string.h>
+
+/* KSU_SELINUX_HIDE_EXPAND_SUSFS */
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+static const char *const ksu_selinux_hide_blocked_contexts[] = {
+    "u:r:ksu:s0",
+    "u:object_r:ksu_file:s0",
+    "u:r:magisk:s0",
+    "u:object_r:magisk_file:s0",
+    "u:object_r:lsposed_file:s0",
+    "u:r:droidspacesd:s0",
+    "u:r:msd_app:s0",
+    "u:r:msd_daemon:s0",
+    "u:object_r:xposed_data:s0",
+    "u:r:adbroot:s0",
+    "u:object_r:xposed_file:s0",
+    "u:object_r:zygisk_file:s0",
+    "u:object_r:yukizygisk_file:s0",
+    "u:r:kp:s0",
+};
+
+static bool ksu_selinux_hide_blocked_context_text(const char *text, size_t size)
+{
+    size_t i;
+
+    if (!text || !size)
+        return false;
+
+    for (i = 0; i < sizeof(ksu_selinux_hide_blocked_contexts) / sizeof(ksu_selinux_hide_blocked_contexts[0]); i++) {
+        if (strnstr(text, ksu_selinux_hide_blocked_contexts[i], size))
+            return true;
+    }
+    return false;
+}
+#endif /* CONFIG_KSU_SELINUX_HIDE_EXPAND */
+"""
+
+OLD_VARS = """static write_op_fn *access_write;
+static write_op_fn orig_access_write;"""
+
+NEW_VARS = """static write_op_fn *access_write;
+static write_op_fn orig_access_write;
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+static write_op_fn *context_write;
+static write_op_fn orig_context_write;
+#endif"""
+
+NEW_ACCESS_HEAD = """static ssize_t my_write_access(struct file *file, char *buf, size_t size)
+{
+    ssize_t len;
+    char *seqno;
+    char *end, *seqno_end;
+    int i;
+
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+    if (buf && size && current_uid().val >= 10000 && ksu_selinux_hide_running &&
+        ((strnstr(buf, "u:r:shell:s0", size) && strnstr(buf, "u:r:su:s0", size)) ||
+         strnstr(buf, "u:r:fsck_untrusted:s0", size) || ksu_selinux_hide_blocked_context_text(buf, size))) {
+        return -EINVAL;
+    }
+#endif
+    len = orig_access_write(file, buf, size);
+    seqno = buf;"""
+
+OLD_ACCESS_HEAD = """static ssize_t my_write_access(struct file *file, char *buf, size_t size)
+{
+    ssize_t len = orig_access_write(file, buf, size);
+    char *seqno = buf;
+    char *end, *seqno_end;
+    int i;"""
+
+CONTEXT_FN = """
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+static ssize_t my_write_context(struct file *file, char *buf, size_t size)
+{
+    if (buf && size && current_uid().val >= 10000 && ksu_selinux_hide_running &&
+        ksu_selinux_hide_blocked_context_text(buf, size)) {
+        return -EINVAL;
+    }
+    return orig_context_write(file, buf, size);
+}
+#endif
+"""
+
+OLD_HOOK_RET = """    if (ret) {
+        pr_err("selinux_hide: init: patch_text access_write err: %d\\n", ret);
+        access_write = NULL;
+        return ret;
+    }
+
+    return 0;"""
+
+NEW_HOOK_RET = """    if (ret) {
+        pr_err("selinux_hide: init: patch_text access_write err: %d\\n", ret);
+        access_write = NULL;
+        return ret;
+    }
+
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+    if (!context_write) {
+        context_write = &selinux_write_op[SEL_CONTEXT];
+        pr_info("selinux_hide: context_write: 0x%lx [%pSb]\\n", (unsigned long)*context_write, *context_write);
+        write_op_fn my_ctx = my_write_context;
+        orig_context_write = *context_write;
+        ret = ksu_patch_text(context_write, &my_ctx, sizeof(my_ctx), KSU_PATCH_TEXT_FLUSH_DCACHE);
+        if (ret) {
+            pr_err("selinux_hide: init: patch_text context_write err: %d\\n", ret);
+            context_write = NULL;
+            return ret;
+        }
+    }
+#endif
+
+    return 0;"""
+
+OLD_UNHOOK_HEAD = """static void ksu_selinux_hide_unhook(void)
+{
+    int ret;
+
+    if (!access_write)
+        return;"""
+
+NEW_UNHOOK_HEAD = """static void ksu_selinux_hide_unhook(void)
+{
+    int ret;
+
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+    if (context_write) {
+        ret = ksu_patch_text(context_write, &orig_context_write, sizeof(orig_context_write),
+                             KSU_PATCH_TEXT_FLUSH_DCACHE);
+        if (ret) {
+            pr_err("selinux_hide: exit: patch_text context_write err: %d\\n", ret);
+        } else {
+            context_write = NULL;
+        }
+    }
+#endif
+
+    if (!access_write)
+        return;"""
+
+
+def main() -> int:
+    check_only = False
+    args = [a for a in sys.argv[1:]]
+    if "--check" in args:
+        check_only = True
+        args.remove("--check")
+    if len(args) != 1:
+        print(f"Usage: {sys.argv[0]} [--check] <KernelSU_dir>", file=sys.stderr)
+        return 2
+
+    target = pathlib.Path(args[0]).resolve() / "kernel/feature/selinux_hide/selinux_hide_susfs.c"
+    if not target.is_file():
+        print(f"error: {target} not found", file=sys.stderr)
+        return 1
+
+    text = target.read_text(encoding="utf-8")
+    if MARKER in text:
+        required = (
+            "ksu_selinux_hide_blocked_context_text",
+            "my_write_context",
+            "selinux_write_op[SEL_CONTEXT]",
+            "context_write = NULL;",
+        )
+        missing = [r for r in required if r not in text]
+        if missing:
+            print(f"error: {target} partially patched, missing: {missing}", file=sys.stderr)
+            return 1
+        print(f"check {target}: already applied")
+        return 0
+
+    if check_only:
+        print(f"check {target}: not applied")
+        return 1
+
+    for label, old in (
+        ("include anchor", '#include "hook/patch_memory.h"\n'),
+        ("vars", OLD_VARS),
+        ("my_write_access head", OLD_ACCESS_HEAD),
+        ("hook return", OLD_HOOK_RET),
+        ("unhook head", OLD_UNHOOK_HEAD),
+    ):
+        if text.count(old) != 1:
+            print(f"error: expected exactly 1 match for {label} in {target}", file=sys.stderr)
+            return 1
+
+    text = text.replace('#include "hook/patch_memory.h"\n', '#include "hook/patch_memory.h"\n\n' + HELPERS, 1)
+    text = text.replace(OLD_VARS, NEW_VARS, 1)
+    text = text.replace(OLD_ACCESS_HEAD, NEW_ACCESS_HEAD, 1)
+    # Place my_write_context right before ksu_selinux_hide_prepare
+    prep_anchor = "static void ksu_selinux_hide_prepare(void)"
+    if text.count(prep_anchor) != 1:
+        print(f"error: expected 1 match for prepare anchor in {target}", file=sys.stderr)
+        return 1
+    text = text.replace(prep_anchor, CONTEXT_FN + "\n" + prep_anchor, 1)
+    text = text.replace(OLD_HOOK_RET, NEW_HOOK_RET, 1)
+    text = text.replace(OLD_UNHOOK_HEAD, NEW_UNHOOK_HEAD, 1)
+
+    target.write_text(text, encoding="utf-8")
+    print(f"patched {target}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
