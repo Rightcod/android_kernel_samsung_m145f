@@ -71,10 +71,80 @@
 #include <trace/hooks/selinux.h>
 
 #ifdef CONFIG_KSU_SUSFS
+#include <linux/mutex.h>
+
 extern bool susfs_is_current_ksu_domain(void);
 extern bool susfs_is_sus_type_rcu(u32 sid);
 extern void susfs_spoof_avd_allowed_rcu(u32 s_type, u32 t_type, u32 c_type, u32 *avd_allowed);
 extern struct selinux_state selinux_state;
+
+struct susfs_backup_policy_state {
+	struct selinux_policy *policy;
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+	u32 blocked_types[16];
+	u32 blocked_types_cnt;
+#endif
+};
+
+static DEFINE_MUTEX(susfs_backup_lock);
+static struct susfs_backup_policy_state __rcu *susfs_backup_state __read_mostly;
+
+void susfs_register_backup_sepolicy(struct selinux_policy *policy);
+
+void susfs_register_backup_sepolicy(struct selinux_policy *policy)
+{
+	struct susfs_backup_policy_state *next = NULL, *old;
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+	static const char *const blocked_type_names[] = {
+		"ksu",
+		"ksu_file",
+		"magisk",
+		"magisk_file",
+		"lsposed_file",
+		"droidspacesd",
+		"msd_app",
+		"msd_daemon",
+		"xposed_data",
+		"adbroot",
+		"xposed_file",
+		"zygisk_file",
+		"yukizygisk_file",
+		"kp",
+	};
+	size_t i;
+#endif
+
+	if (policy) {
+		next = kzalloc(sizeof(*next), GFP_KERNEL);
+		if (!next)
+			return;
+		next->policy = policy;
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+		for (i = 0; i < ARRAY_SIZE(blocked_type_names); i++) {
+			struct type_datum *typdatum;
+
+			typdatum = symtab_search(&policy->policydb.p_types,
+						 blocked_type_names[i]);
+			if (typdatum && !typdatum->attribute &&
+			    next->blocked_types_cnt < ARRAY_SIZE(next->blocked_types)) {
+				next->blocked_types[next->blocked_types_cnt++] =
+					typdatum->value;
+			}
+		}
+#endif
+	}
+
+	mutex_lock(&susfs_backup_lock);
+	old = rcu_dereference_protected(susfs_backup_state,
+					lockdep_is_held(&susfs_backup_lock));
+	rcu_assign_pointer(susfs_backup_state, next);
+	if (old) {
+		synchronize_rcu();
+		kfree(old);
+	}
+	mutex_unlock(&susfs_backup_lock);
+}
+EXPORT_SYMBOL_GPL(susfs_register_backup_sepolicy);
 #endif // #ifdef CONFIG_KSU_SUSFS
 
 struct convert_context_args {
@@ -4238,8 +4308,36 @@ retry:
 	policy = rcu_dereference(state->policy);
 	policydb = &policy->policydb;
 	sidtab = policy->sidtab;
-	rc = susfs_string_to_context_struct(policydb, sidtab, scontext2,
-				      &context, def_sid);
+	{
+		struct susfs_backup_policy_state *bstate;
+
+		bstate = rcu_dereference(susfs_backup_state);
+		if (likely(bstate && bstate->policy && state == &selinux_state &&
+			   policydb->p_users.nprim == bstate->policy->policydb.p_users.nprim &&
+			   policydb->p_roles.nprim == bstate->policy->policydb.p_roles.nprim &&
+			   policydb->p_types.nprim >= bstate->policy->policydb.p_types.nprim)) {
+			rc = string_to_context_struct(&bstate->policy->policydb,
+						      sidtab, scontext2,
+						      &context, def_sid);
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+			if (!rc && !force && bstate->blocked_types_cnt) {
+				u32 i;
+
+				for (i = 0; i < bstate->blocked_types_cnt; i++) {
+					if (unlikely(context.type == bstate->blocked_types[i])) {
+						rc = -EINVAL;
+						context_destroy(&context);
+						goto out_unlock;
+					}
+				}
+			}
+#endif
+		} else {
+			rc = susfs_string_to_context_struct(policydb, sidtab,
+							    scontext2, &context,
+							    def_sid);
+		}
+	}
 	if (rc == -EINVAL && force) {
 		context.str = str;
 		context.len = strlen(str) + 1;

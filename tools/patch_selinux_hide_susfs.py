@@ -13,9 +13,15 @@ import sys
 
 MARKER = "/* KSU_SELINUX_HIDE_EXPAND_SUSFS */"
 
-HELPERS = """#include <linux/string.h>
+HELPERS = """#include <linux/rcupdate.h>
+#include <linux/slab.h>
+#include <linux/string.h>
 
 /* KSU_SELINUX_HIDE_EXPAND_SUSFS */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)
+extern void susfs_register_backup_sepolicy(struct selinux_policy *policy);
+#endif
+
 #ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
 static const char *const ksu_selinux_hide_blocked_contexts[] = {
     "u:r:ksu:s0",
@@ -66,14 +72,33 @@ NEW_ACCESS_HEAD = """static ssize_t my_write_access(struct file *file, char *buf
     char *seqno;
     char *end, *seqno_end;
     int i;
-
 #ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
-    if (buf && size && current_uid().val >= 10000 && ksu_selinux_hide_running &&
-        ((strnstr(buf, "u:r:shell:s0", size) && strnstr(buf, "u:r:su:s0", size)) ||
-         strnstr(buf, "u:r:fsck_untrusted:s0", size) || ksu_selinux_hide_blocked_context_text(buf, size))) {
-        return -EINVAL;
+    bool is_hidden_app = buf && size && current_uid().val >= 10000 && ksu_selinux_hide_running;
+    char stack_query[256];
+    char *heap_query = NULL;
+    const char *query = NULL;
+    size_t query_len = 0;
+
+    if (is_hidden_app) {
+        if (size < sizeof(stack_query)) {
+            memcpy(stack_query, buf, size);
+            stack_query[size] = '\\0';
+            query = stack_query;
+            query_len = size;
+        } else {
+            size_t cap = size < SIMPLE_TRANSACTION_LIMIT ? size : (SIMPLE_TRANSACTION_LIMIT - 1);
+
+            heap_query = kmalloc(cap + 1, GFP_KERNEL);
+            if (heap_query) {
+                memcpy(heap_query, buf, cap);
+                heap_query[cap] = '\\0';
+                query = heap_query;
+                query_len = cap;
+            }
+        }
     }
 #endif
+
     len = orig_access_write(file, buf, size);
     seqno = buf;"""
 
@@ -84,15 +109,42 @@ OLD_ACCESS_HEAD = """static ssize_t my_write_access(struct file *file, char *buf
     char *end, *seqno_end;
     int i;"""
 
+OLD_ACCESS_GATE = """    if (len <= 0 || len >= SIMPLE_TRANSACTION_LIMIT || current_uid().val < 10000 || !ksu_selinux_hide_running)
+        return len;"""
+
+NEW_ACCESS_GATE = """    if (len <= 0 || len >= SIMPLE_TRANSACTION_LIMIT || current_uid().val < 10000 || !ksu_selinux_hide_running) {
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+        kfree(heap_query);
+#endif
+        return len;
+    }
+
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+    /* Post-lookup only: keep invalid and hidden KSU context parse latencies symmetric. */
+    if (query &&
+        ((strnstr(query, "u:r:shell:s0", query_len) && strnstr(query, "u:r:su:s0", query_len)) ||
+         strnstr(query, "u:r:fsck_untrusted:s0", query_len) ||
+         ksu_selinux_hide_blocked_context_text(query, query_len))) {
+        kfree(heap_query);
+        memset(buf, 0, len);
+        return -EINVAL;
+    }
+    kfree(heap_query);
+#endif"""
+
 CONTEXT_FN = """
 #ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
 static ssize_t my_write_context(struct file *file, char *buf, size_t size)
 {
-    if (buf && size && current_uid().val >= 10000 && ksu_selinux_hide_running &&
-        ksu_selinux_hide_blocked_context_text(buf, size)) {
+    ssize_t len = orig_context_write(file, buf, size);
+
+    /* Post-lookup only: hidden KSU/module types fail backup policy lookup with -EINVAL timing parity. */
+    if (len > 0 && current_uid().val >= 10000 && ksu_selinux_hide_running &&
+        ksu_selinux_hide_blocked_context_text(buf, (size_t)len)) {
+        memset(buf, 0, len);
         return -EINVAL;
     }
-    return orig_context_write(file, buf, size);
+    return len;
 }
 #endif
 """
@@ -126,6 +178,10 @@ NEW_HOOK_RET = """    if (ret) {
     }
 #endif
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)
+    susfs_register_backup_sepolicy(backup_sepolicy);
+#endif
+
     return 0;"""
 
 OLD_UNHOOK_HEAD = """static void ksu_selinux_hide_unhook(void)
@@ -138,6 +194,10 @@ OLD_UNHOOK_HEAD = """static void ksu_selinux_hide_unhook(void)
 NEW_UNHOOK_HEAD = """static void ksu_selinux_hide_unhook(void)
 {
     int ret;
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)
+    susfs_register_backup_sepolicy(NULL);
+#endif
 
 #ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
     if (context_write) {
@@ -173,10 +233,12 @@ def main() -> int:
     text = target.read_text(encoding="utf-8")
     if MARKER in text:
         required = (
+            "susfs_register_backup_sepolicy",
             "ksu_selinux_hide_blocked_context_text",
             "my_write_context",
             "selinux_write_op[SEL_CONTEXT]",
             "context_write = NULL;",
+            "Post-lookup only",
         )
         missing = [r for r in required if r not in text]
         if missing:
@@ -193,6 +255,7 @@ def main() -> int:
         ("include anchor", '#include "hook/patch_memory.h"\n'),
         ("vars", OLD_VARS),
         ("my_write_access head", OLD_ACCESS_HEAD),
+        ("my_write_access gate", OLD_ACCESS_GATE),
         ("hook return", OLD_HOOK_RET),
         ("unhook head", OLD_UNHOOK_HEAD),
     ):
@@ -203,6 +266,7 @@ def main() -> int:
     text = text.replace('#include "hook/patch_memory.h"\n', '#include "hook/patch_memory.h"\n\n' + HELPERS, 1)
     text = text.replace(OLD_VARS, NEW_VARS, 1)
     text = text.replace(OLD_ACCESS_HEAD, NEW_ACCESS_HEAD, 1)
+    text = text.replace(OLD_ACCESS_GATE, NEW_ACCESS_GATE, 1)
     # Place my_write_context right before ksu_selinux_hide_prepare
     prep_anchor = "static void ksu_selinux_hide_prepare(void)"
     if text.count(prep_anchor) != 1:
