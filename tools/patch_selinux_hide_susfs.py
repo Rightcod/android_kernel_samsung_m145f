@@ -40,6 +40,26 @@ static const char *const ksu_selinux_hide_blocked_contexts[] = {
     "u:r:kp:s0",
 };
 
+// Types that LineageOS and the ROMs based on it add to the policy, for example
+// u:object_r:lineage_hardware_service:s0.  No stock policy contains them.
+static const char *const ksu_selinux_hide_rom_types[] = {
+    "lineage",
+    "livedisplay",
+    "adbroot",
+    ":custom_version_prop:",
+};
+
+static bool ksu_selinux_hide_names_rom(const char *text, size_t size)
+{
+    size_t i;
+
+    for (i = 0; i < sizeof(ksu_selinux_hide_rom_types) / sizeof(ksu_selinux_hide_rom_types[0]); i++) {
+        if (strnstr(text, ksu_selinux_hide_rom_types[i], size))
+            return true;
+    }
+    return false;
+}
+
 static bool ksu_selinux_hide_blocked_context_text(const char *text, size_t size)
 {
     size_t i;
@@ -51,7 +71,7 @@ static bool ksu_selinux_hide_blocked_context_text(const char *text, size_t size)
         if (strnstr(text, ksu_selinux_hide_blocked_contexts[i], size))
             return true;
     }
-    return false;
+    return ksu_selinux_hide_names_rom(text, size);
 }
 #endif /* CONFIG_KSU_SELINUX_HIDE_EXPAND */
 """
@@ -234,6 +254,7 @@ def main() -> int:
     if MARKER in text:
         required = (
             "susfs_register_backup_sepolicy",
+            "ksu_selinux_hide_names_rom",
             "ksu_selinux_hide_blocked_context_text",
             "my_write_context",
             "selinux_write_op[SEL_CONTEXT]",
