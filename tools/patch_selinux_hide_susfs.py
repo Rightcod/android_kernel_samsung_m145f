@@ -12,6 +12,46 @@ import sys
 
 
 MARKER = "/* KSU_SELINUX_HIDE_EXPAND_SUSFS */"
+AUTO_MARKER = "/* KSU_SELINUX_HIDE_AUTO_ENABLE */"
+
+AUTO_OLD_MUTEX = "static DEFINE_MUTEX(selinux_hide_mutex);"
+AUTO_NEW_MUTEX = (
+    "static DEFINE_MUTEX(selinux_hide_mutex);\n"
+    "static bool ksu_selinux_hide_user_set __read_mostly = false;"
+)
+AUTO_OLD_SET = (
+    "    mutex_lock(&selinux_hide_mutex);\n"
+    "    ksu_selinux_hide_enabled = enable;"
+)
+AUTO_NEW_SET = (
+    "    mutex_lock(&selinux_hide_mutex);\n"
+    "    ksu_selinux_hide_user_set = true;\n"
+    "    ksu_selinux_hide_enabled = enable;"
+)
+AUTO_OLD_PFD = (
+    "    if (!fake_status) {\n"
+    '        pr_err("selinux_hide: fake status is not initialized after post-fs-data!\\n");\n'
+    "    }\n"
+    "}"
+)
+AUTO_NEW_PFD = (
+    "    if (!fake_status) {\n"
+    '        pr_err("selinux_hide: fake status is not initialized after post-fs-data!\\n");\n'
+    "    }\n"
+    "    /* KSU_SELINUX_HIDE_AUTO_ENABLE */\n"
+    "    mutex_lock(&selinux_hide_mutex);\n"
+    "#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)\n"
+    "    if (!ksu_selinux_hide_user_set && !ksu_selinux_hide_running && backup_sepolicy) {\n"
+    "        if (!ksu_selinux_hide_enable()) {\n"
+    "            ksu_selinux_hide_enabled = true;\n"
+    "            ksu_selinux_hide_running = true;\n"
+    '            pr_info("selinux_hide: auto-enabled at post-fs-data\\n");\n'
+    "        }\n"
+    "    }\n"
+    "#endif\n"
+    "    mutex_unlock(&selinux_hide_mutex);\n"
+    "}"
+)
 
 HELPERS = """#include <linux/rcupdate.h>
 #include <linux/slab.h>
@@ -246,12 +286,20 @@ def main() -> int:
         return 2
 
     target = pathlib.Path(args[0]).resolve() / "kernel/feature/selinux_hide/selinux_hide_susfs.c"
+    core = pathlib.Path(args[0]).resolve() / "kernel/feature/selinux_hide/selinux_hide.c"
     if not target.is_file():
         print(f"error: {target} not found", file=sys.stderr)
         return 1
+    if not core.is_file():
+        print(f"error: {core} not found", file=sys.stderr)
+        return 1
 
     text = target.read_text(encoding="utf-8")
-    if MARKER in text:
+    core_text = core.read_text(encoding="utf-8")
+    susfs_patched = MARKER in text
+    core_patched = AUTO_MARKER in core_text
+
+    if susfs_patched:
         required = (
             "susfs_register_backup_sepolicy",
             "ksu_selinux_hide_names_rom",
@@ -265,40 +313,66 @@ def main() -> int:
         if missing:
             print(f"error: {target} partially patched, missing: {missing}", file=sys.stderr)
             return 1
-        print(f"check {target}: already applied")
+    if core_patched:
+        core_required = (
+            "ksu_selinux_hide_user_set",
+            "auto-enabled at post-fs-data",
+        )
+        core_missing = [r for r in core_required if r not in core_text]
+        if core_missing:
+            print(f"error: {core} partially patched, missing: {core_missing}", file=sys.stderr)
+            return 1
+
+    if susfs_patched and core_patched:
+        print(f"check {target} & {core}: already applied")
         return 0
 
     if check_only:
-        print(f"check {target}: not applied")
+        print(f"check {target} ({susfs_patched}) & {core} ({core_patched}): not fully applied")
         return 1
 
-    for label, old in (
-        ("include anchor", '#include "hook/patch_memory.h"\n'),
-        ("vars", OLD_VARS),
-        ("my_write_access head", OLD_ACCESS_HEAD),
-        ("my_write_access gate", OLD_ACCESS_GATE),
-        ("hook return", OLD_HOOK_RET),
-        ("unhook head", OLD_UNHOOK_HEAD),
-    ):
-        if text.count(old) != 1:
-            print(f"error: expected exactly 1 match for {label} in {target}", file=sys.stderr)
+    if not susfs_patched:
+        for label, old in (
+            ("include anchor", '#include "hook/patch_memory.h"\n'),
+            ("vars", OLD_VARS),
+            ("my_write_access head", OLD_ACCESS_HEAD),
+            ("my_write_access gate", OLD_ACCESS_GATE),
+            ("hook return", OLD_HOOK_RET),
+            ("unhook head", OLD_UNHOOK_HEAD),
+        ):
+            if text.count(old) != 1:
+                print(f"error: expected exactly 1 match for {label} in {target}", file=sys.stderr)
+                return 1
+
+        text = text.replace('#include "hook/patch_memory.h"\n', '#include "hook/patch_memory.h"\n\n' + HELPERS, 1)
+        text = text.replace(OLD_VARS, NEW_VARS, 1)
+        text = text.replace(OLD_ACCESS_HEAD, NEW_ACCESS_HEAD, 1)
+        text = text.replace(OLD_ACCESS_GATE, NEW_ACCESS_GATE, 1)
+        # Place my_write_context right before ksu_selinux_hide_prepare
+        prep_anchor = "static void ksu_selinux_hide_prepare(void)"
+        if text.count(prep_anchor) != 1:
+            print(f"error: expected 1 match for prepare anchor in {target}", file=sys.stderr)
             return 1
+        text = text.replace(prep_anchor, CONTEXT_FN + "\n" + prep_anchor, 1)
+        text = text.replace(OLD_HOOK_RET, NEW_HOOK_RET, 1)
+        text = text.replace(OLD_UNHOOK_HEAD, NEW_UNHOOK_HEAD, 1)
+        target.write_text(text, encoding="utf-8")
+        print(f"patched {target}")
 
-    text = text.replace('#include "hook/patch_memory.h"\n', '#include "hook/patch_memory.h"\n\n' + HELPERS, 1)
-    text = text.replace(OLD_VARS, NEW_VARS, 1)
-    text = text.replace(OLD_ACCESS_HEAD, NEW_ACCESS_HEAD, 1)
-    text = text.replace(OLD_ACCESS_GATE, NEW_ACCESS_GATE, 1)
-    # Place my_write_context right before ksu_selinux_hide_prepare
-    prep_anchor = "static void ksu_selinux_hide_prepare(void)"
-    if text.count(prep_anchor) != 1:
-        print(f"error: expected 1 match for prepare anchor in {target}", file=sys.stderr)
-        return 1
-    text = text.replace(prep_anchor, CONTEXT_FN + "\n" + prep_anchor, 1)
-    text = text.replace(OLD_HOOK_RET, NEW_HOOK_RET, 1)
-    text = text.replace(OLD_UNHOOK_HEAD, NEW_UNHOOK_HEAD, 1)
-
-    target.write_text(text, encoding="utf-8")
-    print(f"patched {target}")
+    if not core_patched:
+        for label, old in (
+            ("mutex anchor", AUTO_OLD_MUTEX),
+            ("feature_set anchor", AUTO_OLD_SET),
+            ("post_fs_data anchor", AUTO_OLD_PFD),
+        ):
+            if core_text.count(old) != 1:
+                print(f"error: expected exactly 1 match for {label} in {core}", file=sys.stderr)
+                return 1
+        core_text = core_text.replace(AUTO_OLD_MUTEX, AUTO_NEW_MUTEX, 1)
+        core_text = core_text.replace(AUTO_OLD_SET, AUTO_NEW_SET, 1)
+        core_text = core_text.replace(AUTO_OLD_PFD, AUTO_NEW_PFD, 1)
+        core.write_text(core_text, encoding="utf-8")
+        print(f"patched {core}")
     return 0
 
 

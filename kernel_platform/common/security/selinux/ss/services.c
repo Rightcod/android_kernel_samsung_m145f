@@ -71,6 +71,7 @@
 #include <trace/hooks/selinux.h>
 
 #ifdef CONFIG_KSU_SUSFS
+#include <linux/cred.h>
 #include <linux/mutex.h>
 
 extern bool susfs_is_current_ksu_domain(void);
@@ -4341,6 +4342,7 @@ retry:
 						      &context, def_sid);
 #ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
 			if (!rc && !force && bstate->has_blocked_types &&
+			    (current_uid().val % 100000) >= 10000 &&
 			    unlikely(ebitmap_get_bit(&bstate->blocked_types,
 						     context.type))) {
 				rc = -EINVAL;

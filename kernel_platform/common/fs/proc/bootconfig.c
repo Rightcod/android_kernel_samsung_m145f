@@ -5,10 +5,12 @@
 #include <linux/fs.h>
 #include <linux/init.h>
 #include <linux/printk.h>
+#include <linux/kernel.h>
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/bootconfig.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 
 static char *saved_boot_config;
 
@@ -82,6 +84,50 @@ out:
 	return ret < 0 ? ret : dst - (end - size);
 }
 
+static void __init sanitize_bootconfig_pairs(char *buf)
+{
+	static const struct {
+		const char *old_kv;
+		const char *new_kv;
+	} rules[] = {
+		{ "androidboot.verifiedbootstate = \"orange\"", "androidboot.verifiedbootstate = \"green\"" },
+		{ "androidboot.verifiedbootstate = \"yellow\"", "androidboot.verifiedbootstate = \"green\"" },
+		{ "androidboot.warranty_bit = \"1\"", "androidboot.warranty_bit = \"0\"" },
+		{ "androidboot.vbmeta.device_state = \"unlocked\"", "androidboot.vbmeta.device_state = \"locked\"" },
+		{ "androidboot.flash.locked = \"0\"", "androidboot.flash.locked = \"1\"" },
+	};
+	char *line = buf;
+
+	if (!buf)
+		return;
+
+	while (*line) {
+		char *nl = strchr(line, '\n');
+		size_t line_len = nl ? (size_t)(nl - line) : strlen(line);
+		size_t i;
+
+		for (i = 0; i < ARRAY_SIZE(rules); i++) {
+			size_t old_len = strlen(rules[i].old_kv);
+
+			if (line_len == old_len && !strncmp(line, rules[i].old_kv, old_len)) {
+				size_t new_len = strlen(rules[i].new_kv);
+
+				memcpy(line, rules[i].new_kv, new_len);
+				if (new_len < old_len) {
+					memmove(line + new_len, line + old_len,
+						strlen(line + old_len) + 1);
+					if (nl)
+						nl -= (old_len - new_len);
+				}
+				break;
+			}
+		}
+		if (!nl)
+			break;
+		line = nl + 1;
+	}
+}
+
 static int __init proc_boot_config_init(void)
 {
 	int len;
@@ -100,6 +146,7 @@ static int __init proc_boot_config_init(void)
 			kfree(saved_boot_config);
 			return len;
 		}
+		sanitize_bootconfig_pairs(saved_boot_config);
 	}
 
 	proc_create_single("bootconfig", 0, NULL, boot_config_proc_show);
