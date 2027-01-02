@@ -71,10 +71,101 @@
 #include <trace/hooks/selinux.h>
 
 #ifdef CONFIG_KSU_SUSFS
+#include <linux/cred.h>
+#include <linux/mutex.h>
+
 extern bool susfs_is_current_ksu_domain(void);
 extern bool susfs_is_sus_type_rcu(u32 sid);
 extern void susfs_spoof_avd_allowed_rcu(u32 s_type, u32 t_type, u32 c_type, u32 *avd_allowed);
 extern struct selinux_state selinux_state;
+
+struct susfs_backup_policy_state {
+	struct selinux_policy *policy;
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+	struct ebitmap blocked_types;
+	bool has_blocked_types;
+#endif
+};
+
+static DEFINE_MUTEX(susfs_backup_lock);
+static struct susfs_backup_policy_state __rcu *susfs_backup_state __read_mostly;
+
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+static int susfs_mark_blocked_type(void *k, void *d, void *args)
+{
+	const char *name = k;
+	struct type_datum *typdatum = d;
+	struct susfs_backup_policy_state *state = args;
+	static const char *const blocked_type_names[] = {
+		"ksu",
+		"ksu_file",
+		"magisk",
+		"magisk_file",
+		"lsposed_file",
+		"droidspacesd",
+		"msd_app",
+		"msd_daemon",
+		"xposed_data",
+		"adbroot",
+		"xposed_file",
+		"zygisk_file",
+		"yukizygisk_file",
+		"kp",
+	};
+	size_t i;
+
+	if (!name || !typdatum || typdatum->attribute)
+		return 0;
+
+	for (i = 0; i < ARRAY_SIZE(blocked_type_names); i++) {
+		if (!strcmp(name, blocked_type_names[i]))
+			goto block;
+	}
+	if (strstr(name, "lineage") || strstr(name, "livedisplay") ||
+	    strstr(name, "adbroot") || !strcmp(name, "custom_version_prop"))
+		goto block;
+
+	return 0;
+
+block:
+	if (ebitmap_set_bit(&state->blocked_types, typdatum->value, 1) == 0)
+		state->has_blocked_types = true;
+	return 0;
+}
+#endif
+
+void susfs_register_backup_sepolicy(struct selinux_policy *policy);
+
+void susfs_register_backup_sepolicy(struct selinux_policy *policy)
+{
+	struct susfs_backup_policy_state *next = NULL, *old;
+
+	if (policy) {
+		next = kzalloc(sizeof(*next), GFP_KERNEL);
+		if (!next)
+			return;
+		next->policy = policy;
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+		ebitmap_init(&next->blocked_types);
+		hashtab_map(&policy->policydb.p_types.table,
+			    susfs_mark_blocked_type, next);
+#endif
+	}
+
+	mutex_lock(&susfs_backup_lock);
+	old = rcu_dereference_protected(susfs_backup_state,
+					lockdep_is_held(&susfs_backup_lock));
+	rcu_assign_pointer(susfs_backup_state, next);
+	if (old) {
+		synchronize_rcu();
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+		ebitmap_destroy(&old->blocked_types);
+#endif
+		kfree(old);
+	}
+	mutex_unlock(&susfs_backup_lock);
+}
+EXPORT_SYMBOL_GPL(susfs_register_backup_sepolicy);
 #endif // #ifdef CONFIG_KSU_SUSFS
 
 struct convert_context_args {
@@ -4259,8 +4350,33 @@ retry:
 	policy = rcu_dereference(state->policy);
 	policydb = &policy->policydb;
 	sidtab = policy->sidtab;
-	rc = susfs_string_to_context_struct(policydb, sidtab, scontext2,
-				      &context, def_sid);
+	{
+		struct susfs_backup_policy_state *bstate;
+
+		bstate = rcu_dereference(susfs_backup_state);
+		if (likely(bstate && bstate->policy && state == &selinux_state &&
+			   policydb->p_users.nprim == bstate->policy->policydb.p_users.nprim &&
+			   policydb->p_roles.nprim == bstate->policy->policydb.p_roles.nprim &&
+			   policydb->p_types.nprim >= bstate->policy->policydb.p_types.nprim)) {
+			rc = string_to_context_struct(&bstate->policy->policydb,
+						      sidtab, scontext2,
+						      &context, def_sid);
+#ifdef CONFIG_KSU_SELINUX_HIDE_EXPAND
+			if (!rc && !force && bstate->has_blocked_types &&
+			    (current_uid().val % 100000) >= 10000 &&
+			    unlikely(ebitmap_get_bit(&bstate->blocked_types,
+						     context.type))) {
+				rc = -EINVAL;
+				context_destroy(&context);
+				goto out_unlock;
+			}
+#endif
+		} else {
+			rc = susfs_string_to_context_struct(policydb, sidtab,
+							    scontext2, &context,
+							    def_sid);
+		}
+	}
 	if (rc == -EINVAL && force) {
 		context.str = str;
 		context.len = strlen(str) + 1;
