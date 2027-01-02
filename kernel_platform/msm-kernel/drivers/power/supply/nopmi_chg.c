@@ -291,7 +291,7 @@ static ssize_t usb_real_type_show(struct class *c,
 		val = chg->real_type;
 	}
 
-	pr_info("real_type=%d\n",val);
+	pr_debug("real_type=%d\n",val);
 	return scnprintf(buf, PAGE_SIZE, "%s\n", get_usb_type_name(val));
 }
 static CLASS_ATTR_RO(usb_real_type);
@@ -333,7 +333,7 @@ static ssize_t real_type_show(struct class *c,
 		}
 	}
 
-	pr_info("real_type=%d\n",val);
+	pr_debug("real_type=%d\n",val);
 	return scnprintf(buf, PAGE_SIZE, "%s", get_usb_type_name(val));
 }
 static CLASS_ATTR_RO(real_type);
@@ -611,7 +611,7 @@ static ssize_t quick_charge_type_show(struct class *c,
 		return -EINVAL;
 	} else {
 		val = nopmi_get_quick_charge_type(psy,NULL);
-		pr_err("%s nopmi_get_quick_charge_type[%d]\n", __func__, val);
+		pr_debug("%s nopmi_get_quick_charge_type[%d]\n", __func__, val);
 		power_supply_put(psy);
 	}
 
@@ -629,7 +629,7 @@ static ssize_t batt_manufacturer_show(struct device *dev,
 	rc = nopmi_chg_get_iio_channel(g_nopmi_chg,
 			NOPMI_BMS, FG_RESISTANCE_ID, &batt_id);
 	if (rc < 0) {
-		pr_err("[%s] Couldn't get iio batt id, ret = %d\n",rc);
+		pr_err("[%s] Couldn't get iio batt id, ret = %d\n", __func__, rc);
 		return -ENODATA;
 	}
 
@@ -818,7 +818,7 @@ static int nopmi_chg_init_dev_class(struct nopmi_chg *chg)
 	int rc = -EINVAL;
 
 	if(!chg) {
-		pr_err("chg is NULL, nopmi_chg_init_dev_class FAIL ! \n");
+		pr_debug("chg is NULL, nopmi_chg_init_dev_class FAIL ! \n");
 		return rc;
 	}
 
@@ -895,7 +895,7 @@ static void generate_xm_charge_uvent(struct work_struct *work)
 	quick_charge_type_show(&(chg->battery_class), NULL, prop_buf);
 	strncpy( uevent_string[4]+31, prop_buf,MAX_UEVENT_LENGTH-31);
 
-	pr_info("uevent test : %s %s %s %s %s count=%d\n",
+	pr_debug("uevent test : %s %s %s %s %s count=%d\n",
 			envp[0], envp[1], envp[2], envp[3], envp[4], count);
 	/*add our prop end*/
 
@@ -1146,7 +1146,7 @@ static int nopmi_get_pd_active(struct nopmi_chg *chip)
 		pr_err("tcpc_dev is null\n");
 	else {
 		rc = tcpm_get_pd_connect_type(chip->tcpc_dev);
-		pr_err("%s: pd is %d\n", __func__, rc);
+		pr_debug("%s: pd is %d\n", __func__, rc);
 		if ((rc == PD_CONNECT_PE_READY_SNK_APDO) || (rc == PD_CONNECT_PE_READY_SNK_PD30)
 			|| (rc == PD_CONNECT_PE_READY_SNK)) {
 			pd_active = 1;
@@ -1170,7 +1170,7 @@ static int nopmi_get_pd_pdo_active(struct nopmi_chg *chip)
 		pr_err("tcpc_dev is null\n");
 	else {
 		rc = tcpm_get_pd_connect_type(chip->tcpc_dev);
-		pr_err("%s: pd is %d\n", __func__, rc);
+		pr_debug("%s: pd is %d\n", __func__, rc);
 		if ((rc == PD_CONNECT_PE_READY_SNK_PD30) || (rc == PD_CONNECT_PE_READY_SNK)) {
 			pd_pdo_active = 1;
 		} else {
@@ -1190,7 +1190,7 @@ int set_prop_battery_charging_enabled(struct nopmi_chg *chip,
   	// end add.
 	int ret = 0;
 	union power_supply_propval val = {0,};
-	pr_err("set main icl, value=%d\n", value);
+	pr_debug("set main icl, value=%d\n", value);
 	if (value == 0) {
 		vote(chip->usb_icl_votable, PD_CHG_VOTER, false, 0);
 		ret = vote(chip->usb_icl_votable, MAIN_CHG_SUSPEND_VOTER, true, icl);
@@ -1263,7 +1263,7 @@ static int nopmi_set_prop_input_suspend(struct nopmi_chg *nopmi_chg,
 	}
 
 	if (value) {
-		pr_info("%s : enable usb_icl_votable to set current limit MIN\n", __func__);
+		pr_debug("%s : enable usb_icl_votable to set current limit MIN\n", __func__);
 
 		rc = vote(nopmi_chg->fcc_votable, CHG_INPUT_SUSPEND_VOTER, true, 0);
 		if (!(nopmi_chg->batt_full_capacity_soc == nopmi_chg->Current_SOC  && soc_full  == 1)){
@@ -1273,15 +1273,15 @@ static int nopmi_set_prop_input_suspend(struct nopmi_chg *nopmi_chg,
 		if (g_nopmi_chg != NULL) {
 			g_nopmi_chg->disable_pps_charge = true;
 		}
-		pr_err("%s : nopmi_chg->disable_pps_charge = %d\n", __func__, nopmi_chg->disable_pps_charge);
+		pr_debug("%s : nopmi_chg->disable_pps_charge = %d\n", __func__, nopmi_chg->disable_pps_charge);
 	} else {
 		if ((nopmi_chg->batt_slate_mode == 1) || (nopmi_chg->batt_slate_mode == 2)
 			|| (soc_full == 1 && nopmi_chg->batt_full_capacity_soc == STOP_CHARGE_SOC)
 			|| ((nopmi_chg->batt_store_mode == 1) && nopmi_chg->is_store_mode_stop_charge)) {
-			pr_info("slate mode open  or charge protect open soc_full equal 1 input_suspend not close\n");
+			pr_debug("slate mode open  or charge protect open soc_full equal 1 input_suspend not close\n");
 			return -1;
 		}
-		pr_info("%s : disenable usb_icl_votable\n", __func__);
+		pr_debug("%s : disenable usb_icl_votable\n", __func__);
 
 		rc = vote(nopmi_chg->fcc_votable, CHG_INPUT_SUSPEND_VOTER, false, 0);
 		rc |= vote(nopmi_chg->usb_icl_votable, CHG_INPUT_SUSPEND_VOTER, false, 0);
@@ -1290,7 +1290,7 @@ static int nopmi_set_prop_input_suspend(struct nopmi_chg *nopmi_chg,
 		if (g_nopmi_chg != NULL) {
 			g_nopmi_chg->disable_pps_charge = false;
 		}
-		pr_err("%s : nopmi_chg->disable_pps_charge = %d\n", __func__, nopmi_chg->disable_pps_charge);
+		pr_debug("%s : nopmi_chg->disable_pps_charge = %d\n", __func__, nopmi_chg->disable_pps_charge);
 	}
 
 	if (rc < 0) {
@@ -1323,7 +1323,7 @@ static int thermal_level_convert(struct nopmi_chg *nopmi_chg,int temp_level) {
 			thermal_level_tmp = temp_level-5;
 		}
 	}
-	pr_err("ch_log  lcd_backlight:[%d],before_temp_level:[%d],after_temp_level:%d\n",lcd_backlight,temp_level,thermal_level_tmp);
+	pr_debug("ch_log  lcd_backlight:[%d],before_temp_level:[%d],after_temp_level:%d\n",lcd_backlight,temp_level,thermal_level_tmp);
 	return thermal_level_tmp;
 }
 
@@ -1332,7 +1332,7 @@ static int nopmi_set_prop_system_temp_level(struct nopmi_chg *nopmi_chg,
 {
 	int  rc = 0;
 
-	pr_err("ch_log  current_level:[%d],thermal_levels:[%d],system_temp_level:[%d],iscovert[%d]\n",val->intval,nopmi_chg->thermal_levels,nopmi_chg->system_temp_level,iscovert);
+	pr_debug("ch_log  current_level:[%d],thermal_levels:[%d],system_temp_level:[%d],iscovert[%d]\n",val->intval,nopmi_chg->thermal_levels,nopmi_chg->system_temp_level,iscovert);
 	if (val->intval < 0 ||
 		nopmi_chg->thermal_levels <=0 ||
 		val->intval > nopmi_chg->thermal_levels) {
@@ -1341,7 +1341,7 @@ static int nopmi_set_prop_system_temp_level(struct nopmi_chg *nopmi_chg,
 		}
 
 	if (val->intval == nopmi_chg->system_temp_level) {
-		pr_err("Current system_temp_level is intval, needn't set !\n");
+		pr_debug("Current system_temp_level is intval, needn't set !\n");
 		return rc;
 	}
 	nopmi_chg->system_temp_level = val->intval;
@@ -1363,7 +1363,7 @@ static int nopmi_set_prop_system_temp_level(struct nopmi_chg *nopmi_chg,
 	if (nopmi_chg->system_temp_level == 0) {
 		rc = vote(nopmi_chg->fcc_votable, THERMAL_DAEMON_VOTER, false, 0);
 	} else {
-		pr_err("[fcc_result][%d] thermal_mitigation:[%d]\n",get_effective_result(nopmi_chg->fcc_votable),nopmi_chg->thermal_mitigation[nopmi_chg->system_temp_level] / 1000);
+		pr_debug("[fcc_result][%d] thermal_mitigation:[%d]\n",get_effective_result(nopmi_chg->fcc_votable),nopmi_chg->thermal_mitigation[nopmi_chg->system_temp_level] / 1000);
 		rc = vote(nopmi_chg->fcc_votable, THERMAL_DAEMON_VOTER, true,
 			nopmi_chg->thermal_mitigation[nopmi_chg->system_temp_level] / 1000);//divide 1000 to match maxim driver fcc as mA
 	}
@@ -1377,7 +1377,7 @@ static int nopmi_set_prop_system_temp_level(struct nopmi_chg *nopmi_chg,
 		}
 	}
 #endif
-	pr_err("---end---\n");
+	pr_debug("---end---\n");
 
 	return rc;
 }
@@ -1388,7 +1388,7 @@ static int nopmi_get_batt_health(struct nopmi_chg *nopmi_chg)
 	int ret;
 
 	if (nopmi_chg == NULL) {
-		pr_err("%s : nopmi_chg is null,can not use\n", __func__);
+		pr_debug("%s : nopmi_chg is null,can not use\n", __func__);
 		return -EINVAL;
 	}
 
@@ -1477,7 +1477,7 @@ static int nopmi_batt_get_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_STATUS:
 		rc = power_supply_get_property(nopmi_chg->main_psy, psp, pval);
-		pr_err("main_chgdet = %d \n", nopmi_chg->main_chgdet);
+		pr_debug("main_chgdet = %d \n", nopmi_chg->main_chgdet);
 		if(!nopmi_chg->main_chgdet){
 			pval->intval = POWER_SUPPLY_STATUS_DISCHARGING;
 			break;
@@ -1513,9 +1513,9 @@ static int nopmi_batt_get_prop(struct power_supply *psy,
 				pval->intval = POWER_SUPPLY_STATUS_FULL;
 			}
 		}
-		pr_err("status full in advance: batt_capacity_store=%d, batt_full_count=%d\n", nopmi_chg->batt_capacity_store, nopmi_chg->batt_full_count);
+		pr_debug("status full in advance: batt_capacity_store=%d, batt_full_count=%d\n", nopmi_chg->batt_capacity_store, nopmi_chg->batt_full_count);
 #endif
-		pr_err("STATUS2 = %d \n", pval->intval);
+		pr_debug("STATUS2 = %d \n", pval->intval);
 		break;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		rc = power_supply_get_property(nopmi_chg->bms_psy, POWER_SUPPLY_PROP_VOLTAGE_NOW, pval);
@@ -1532,7 +1532,7 @@ static int nopmi_batt_get_prop(struct power_supply *psy,
 #ifdef NOPMI_FULL_IN_ADVANCE
 		batt_soc = pval->intval;
 #endif
-		pr_info("rc = %d uisoc = %d \n", rc, pval->intval);
+		pr_debug("rc = %d uisoc = %d \n", rc, pval->intval);
 #ifdef CONFIG_NOPMI_FACTORY_CHARGER
 		if (pval->intval >= 80) {
 			is_first_time = true;
@@ -1540,17 +1540,17 @@ static int nopmi_batt_get_prop(struct power_supply *psy,
 			if (g_nopmi_chg != NULL) {
 				g_nopmi_chg->disable_quick_charge = true;
 			}
-			pr_info("Factory mode! Disable charge when SOC is above 80, rc = %d \n", rc);
+			pr_debug("Factory mode! Disable charge when SOC is above 80, rc = %d \n", rc);
 		} else if (pval->intval < 80 && is_first_time) {
 			is_first_time = false;
 			rc = nopmi_set_prop_input_suspend(nopmi_chg, false);
 			if (g_nopmi_chg != NULL) {
 				g_nopmi_chg->disable_quick_charge = false;
 			}
-			pr_info("Factory mode! Enable charge when SOC is under 80, rc = %d \n", rc);
+			pr_debug("Factory mode! Enable charge when SOC is under 80, rc = %d \n", rc);
 		}
 #else
-		pr_info("Did't in factory mode! CONFIG_NOPMI_FACTORY_CHARGER not define\n");
+		pr_debug("Did't in factory mode! CONFIG_NOPMI_FACTORY_CHARGER not define\n");
 #endif
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_NOW:
@@ -1569,7 +1569,7 @@ static int nopmi_batt_get_prop(struct power_supply *psy,
 		if (!rc) {
 			rc = power_supply_get_property(nopmi_chg->bms_psy, POWER_SUPPLY_PROP_CAPACITY, &batt_capacity);
 			if (!rc) {
-				pr_err("vbat=%d, capacity=%d\n", batt_voltag.intval, batt_capacity.intval);
+				pr_debug("vbat=%d, capacity=%d\n", batt_voltag.intval, batt_capacity.intval);
 				if (batt_capacity.intval == POWER_OFF_CAPACITY) {
 					pval->intval = -1;
 					break;
@@ -1629,7 +1629,7 @@ static int nopmi_batt_set_prop(struct power_supply *psy,
 		pval.intval = val->intval;
 		if (iscovert)
 			pval.intval = thermal_level_convert(nopmi_chg,val->intval);
-		pr_err("ch_log ---fcc_result[%d] iscovert[%d],before_level:[%d],after_level:[%d],charge_afc[%d]\n",get_effective_result(nopmi_chg->fcc_votable),iscovert,val->intval,pval.intval,nopmi_chg->afc_flag);
+		pr_debug("ch_log ---fcc_result[%d] iscovert[%d],before_level:[%d],after_level:[%d],charge_afc[%d]\n",get_effective_result(nopmi_chg->fcc_votable),iscovert,val->intval,pval.intval,nopmi_chg->afc_flag);
 
 		if (nopmi_chg->afc_flag && !nopmi_chg->lcd_status && iscovert) {
 			rc = vote(nopmi_chg->fcc_votable, AFC_CHG_DARK_VOTER, true, CHG_AFC_CURR_LMT);
@@ -1646,7 +1646,7 @@ static int nopmi_batt_set_prop(struct power_supply *psy,
 		rc = -EINVAL;
 	}
 
-	pr_info("Set prop %d rc = %d\n", prop, rc);
+	pr_debug("Set prop %d rc = %d\n", prop, rc);
 	if (rc < 0) {
 		pr_err("Couldn't set prop %d rc = %d\n", prop, rc);
 		return -ENODATA;
@@ -1720,7 +1720,7 @@ static ssize_t lcd_status_store(struct device *dev,
 	if(iscovert)
 		pval.intval = thermal_level_convert(chg,chg->system_temp_level);
 
-	pr_err("ch_log  fcc_result[%d] set_level:[%d],system_tmep_level:[%d] lcd_status:[%d] charge_afc[%d]\n",get_effective_result(chg->fcc_votable),pval.intval,chg->system_temp_level,chg->lcd_status,chg->afc_flag);
+	pr_debug("ch_log  fcc_result[%d] set_level:[%d],system_tmep_level:[%d] lcd_status:[%d] charge_afc[%d]\n",get_effective_result(chg->fcc_votable),pval.intval,chg->system_temp_level,chg->lcd_status,chg->afc_flag);
 
 	if (chg->afc_flag && iscovert && !chg->lcd_status) {
 		rc = vote(chg->fcc_votable, THERMAL_DAEMON_VOTER, true, CHG_AFC_CURR_LMT);
@@ -1816,7 +1816,7 @@ static ssize_t hv_charger_status_show(struct device *dev,
 		chg->hv_charger_status = NORMAL_TA;
 	}
 
-	pr_err("onlypd_active =%d vbus = %d pd_active = %d charge_afc = %d pd_pps_max_pw = %d hv_charger_status=%d chg_type=%d\n",
+	pr_debug("onlypd_active =%d vbus = %d pd_active = %d charge_afc = %d pd_pps_max_pw = %d hv_charger_status=%d chg_type=%d\n",
 		chg->onlypd_active, v_bus, chg->pd_active, charge_afc, pd_pps_max_pw, chg->hv_charger_status,chg_type);
 
     return sprintf(buf,"%d\n",chg->hv_charger_status);
@@ -1961,7 +1961,7 @@ static ssize_t batt_misc_event_show(struct device *dev,
 	if (pval.intval ==  POWER_SUPPLY_USB_TYPE_FLOAT ) {
 		chg->batt_misc_event |= BATT_MISC_EVENT_TIMEOUT_OPEN_TYPE;
 	}
-	pr_err("main_chgdet = %d,batt_soc_rechg = %d \n", chg->main_chgdet,chg->batt_soc_rechg);
+	pr_debug("main_chgdet = %d,batt_soc_rechg = %d \n", chg->main_chgdet,chg->batt_soc_rechg);
 	if ((soc_full == 1) && (chg->input_suspend == 1) && chg->main_chgdet) {
 		chg->batt_misc_event |= BATT_MISC_EVENT_FULLCAPACITY_TYPE;
 	} else
@@ -2008,8 +2008,8 @@ static ssize_t batt_full_capacity_store(struct device *dev,
 		chg->batt_full_capacity_soc = val;
 
 	schedule_delayed_work(&chg->batt_capacity_check_work, msecs_to_jiffies(0));
-	pr_err("open or close charge protect batt_full_capacity = %s\n", chg->batt_full_capacity);
-	pr_err("open or close charge protect batt_full_capacity_soc= %d\n", chg->batt_full_capacity_soc);
+	pr_debug("open or close charge protect batt_full_capacity = %s\n", chg->batt_full_capacity);
+	pr_debug("open or close charge protect batt_full_capacity_soc= %d\n", chg->batt_full_capacity_soc);
         return count;
 }
 
@@ -2035,7 +2035,7 @@ static ssize_t batt_soc_rechg_store(struct device *dev,
 
         chg->batt_soc_rechg = val;
 
-	pr_err("open or close charge protect batt_soc_rechg = %d\n", chg->batt_soc_rechg);
+	pr_debug("open or close charge protect batt_soc_rechg = %d\n", chg->batt_soc_rechg);
         return count;
 }
 
@@ -2099,15 +2099,15 @@ static ssize_t time_to_full_now_show(struct device *dev,
 
 	if (vbus_check < NORMAL_VBUS) {
 		vbus_count = 0;
-		pr_err("vbus_count = %d, vbus_check = %d, vbus_check < 4500 return\n",vbus_count,vbus_check);
+		pr_debug("vbus_count = %d, vbus_check = %d, vbus_check < 4500 return\n",vbus_count,vbus_check);
 		return -1;
 	} else if (vbus_check < HV_CHARGE_VOLTAGE){
 		vbus_count++;
 
 		if ((vbus_count >= 3)) {
-			pr_err("%s :vbus_count >= 3 or vbus_check > 7500\n", __func__);
+			pr_debug("%s :vbus_count >= 3 or vbus_check > 7500\n", __func__);
 		} else {
-			pr_err("vbus_count = %d, vbus_check = %d, 7500 > vbus_check > 4500 return\n",vbus_count,vbus_check);
+			pr_debug("vbus_count = %d, vbus_check = %d, 7500 > vbus_check > 4500 return\n",vbus_count,vbus_check);
 			return -1;
 		}
 	}
@@ -2121,7 +2121,7 @@ static ssize_t time_to_full_now_show(struct device *dev,
 
 	rc = power_supply_get_property(chg->main_psy, POWER_SUPPLY_PROP_CHARGE_TYPE, &pval);
         if (rc < 0) {
-                pr_err("%s : getPOWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
+                pr_debug("%s : getPOWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
                 return rc;
         }
 
@@ -2140,10 +2140,10 @@ static ssize_t time_to_full_now_show(struct device *dev,
 		}
 		if (ret < 0) {
 			bc12_type = POWER_SUPPLY_USB_TYPE_UNKNOWN;
-			pr_err("%s : get POWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
+			pr_debug("%s : get POWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
 		} else {
 			bc12_type = pval.intval;
-			pr_err("POWER_SUPPLY_PROP_CHARGE_TYPE bc12_type: %d\n", bc12_type);
+			pr_debug("POWER_SUPPLY_PROP_CHARGE_TYPE bc12_type: %d\n", bc12_type);
 		}
 
 		pd_active = nopmi_get_pd_active(chg);
@@ -2152,19 +2152,19 @@ static ssize_t time_to_full_now_show(struct device *dev,
 			batt_curr = AFC_QC_PD_CHARGE_CURRENT;
 			if (chg->disable_quick_charge == true) {
 				batt_curr = DCP_CHARGE_CURRENT;
-				pr_err("disable_quick_charge is true AFC_QC_PD modify\n");
+				pr_debug("disable_quick_charge is true AFC_QC_PD modify\n");
 			}
 		} else if (pd_active == 1) {
 			batt_curr = PPS_CHARGE_CURRENT;
 			if (chg->disable_quick_charge == true) {
 				batt_curr = DCP_CHARGE_CURRENT;
-				pr_err("disable_quick_charge is true pps modify\n");
+				pr_debug("disable_quick_charge is true pps modify\n");
 			}
 		} else if (charge_afc == 1) {
 			batt_curr = AFC_QC_PD_CHARGE_CURRENT;
 			if (chg->disable_quick_charge == true) {
 				batt_curr = DCP_CHARGE_CURRENT;
-				pr_err("disable_quick_charge is true AFC_QC_PD modify\n");
+				pr_debug("disable_quick_charge is true AFC_QC_PD modify\n");
 			}
 		} else {
 			switch(bc12_type) {
@@ -2187,7 +2187,7 @@ static ssize_t time_to_full_now_show(struct device *dev,
 		}
 	}
 
-	pr_err("batt_curr = %d, vbus_check = %d, soc = %d, pd_active = %d, pd_pdo_active = %d, charge_afc = %d\n", batt_curr, vbus_check, soc, pd_active, pd_pdo_active, charge_afc);
+	pr_debug("batt_curr = %d, vbus_check = %d, soc = %d, pd_active = %d, pd_pdo_active = %d, charge_afc = %d\n", batt_curr, vbus_check, soc, pd_active, pd_pdo_active, charge_afc);
 
 	rc = power_supply_get_property(chg->bms_psy, POWER_SUPPLY_PROP_CHARGE_COUNTER, &pval);
 	if (rc < 0) {
@@ -2195,7 +2195,7 @@ static ssize_t time_to_full_now_show(struct device *dev,
 		return rc;
 	}
 	batt_rmc = pval.intval / 1000;
-	pr_err("batt_rmc = %d", batt_rmc);
+	pr_debug("batt_rmc = %d", batt_rmc);
 
 	rc = power_supply_get_property(chg->bms_psy, POWER_SUPPLY_PROP_CHARGE_FULL, &pval);
 	if (rc < 0) {
@@ -2214,20 +2214,20 @@ static ssize_t time_to_full_now_show(struct device *dev,
 	if (batt_fcc_design == 4745) {
 		gauge_type = GAUGE_TYPE_SM5602;
 		batt_fcc = batt_fcc * SOC_SMOOTH / PERCENTAGE;
-		pr_err("%s : use sm5602 gauge\n", __func__);
+		pr_debug("%s : use sm5602 gauge\n", __func__);
 	} else if (batt_fcc_design == 5129) {
 		gauge_type = GAUGE_TYPE_OZ;
 		batt_fcc += 1;
-		pr_err("%s : use oz8806 gauge\n", __func__);
+		pr_debug("%s : use oz8806 gauge\n", __func__);
 	} else {
 		gauge_type = GAUGE_TYPE_CW;
-		pr_err("%s : use cw221X gauge\n", __func__);
+		pr_debug("%s : use cw221X gauge\n", __func__);
 	}
 
 	if (chg->batt_full_capacity_soc == STOP_CHARGE_SOC) {
 		batt_fcc = batt_fcc * STOP_CHARGE_SOC/100;
 	}
-	pr_err("%s : batt_fcc = %d batt_full_capacity=%d\n", __func__,batt_fcc,chg->batt_full_capacity_soc);
+	pr_debug("%s : batt_fcc = %d batt_full_capacity=%d\n", __func__,batt_fcc,chg->batt_full_capacity_soc);
 
 	rc = power_supply_get_property(chg->batt_psy,POWER_SUPPLY_PROP_STATUS, &pval);
 	if (rc < 0) {
@@ -2281,7 +2281,7 @@ static ssize_t time_to_full_now_show(struct device *dev,
 					}
 					chg->time_to_full_now =  ret * 3600 / batt_curr;
 				}
-				pr_err("batt_fcc = %d, batt_rmc = %d, batt_curr = %d, soc = %d,ret = %d\n", batt_fcc, batt_rmc, batt_curr, soc, ret);
+				pr_debug("batt_fcc = %d, batt_rmc = %d, batt_curr = %d, soc = %d,ret = %d\n", batt_fcc, batt_rmc, batt_curr, soc, ret);
 			}
 			else{
 				chg->time_to_full_now = 0;
@@ -2295,10 +2295,10 @@ static ssize_t time_to_full_now_show(struct device *dev,
 
 	if (soc == 99 && chg->time_to_full_now == 0) {
 		chg->time_to_full_now = 1;
-		pr_err("fix error  time_to_full_now  = %d\n", chg->time_to_full_now);
+		pr_debug("fix error  time_to_full_now  = %d\n", chg->time_to_full_now);
 	}
 
-	pr_err("time_to_full_now  %d\n", chg->time_to_full_now);
+	pr_debug("time_to_full_now  %d\n", chg->time_to_full_now);
 	return sprintf(buf, "%d\n",chg->time_to_full_now);
 }
 static ssize_t time_to_full_now_store(struct device *dev,
@@ -2366,7 +2366,7 @@ static ssize_t batt_slate_mode_store(struct device *dev,
 	if (chg->batt_psy) {
 		power_supply_changed(chg->batt_psy);
 	}
-	pr_err("%s: batt_slate_mode=%d\n", __func__,chg->batt_slate_mode);
+	pr_debug("%s: batt_slate_mode=%d\n", __func__,chg->batt_slate_mode);
         return count;
 }
 
@@ -2398,10 +2398,10 @@ static ssize_t batt_charging_source_show(struct device *dev,
 		}
 		if (ret < 0) {
 			bc12_type = POWER_SUPPLY_USB_TYPE_UNKNOWN;
-			pr_err("%s : get POWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
+			pr_debug("%s : get POWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
 		} else {
 			bc12_type = pval.intval;
-			pr_err("POWER_SUPPLY_PROP_CHARGE_TYPE bc12_type: %d\n", bc12_type);
+			pr_debug("POWER_SUPPLY_PROP_CHARGE_TYPE bc12_type: %d\n", bc12_type);
 		}
 
 		pd_active = nopmi_get_pd_active(chg);
@@ -2433,7 +2433,7 @@ static ssize_t batt_charging_source_show(struct device *dev,
 			}
 		}
 	}
-	pr_err("%s: usb_online=%d,pd_active=%d,pd_pdo_active=%d,batt_charging_source=%d\n",
+	pr_debug("%s: usb_online=%d,pd_active=%d,pd_pdo_active=%d,batt_charging_source=%d\n",
 	__func__, chg->usb_online, pd_active, pd_pdo_active, chg->batt_charging_source);
 	return sprintf(buf, "%d\n",chg->batt_charging_source);
 }
@@ -2551,10 +2551,10 @@ static ssize_t attr_charging_type_show(struct device *dev,
 		}
 		if (ret < 0) {
 			bc12_type = POWER_SUPPLY_USB_TYPE_UNKNOWN;
-			pr_err("%s : get POWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
+			pr_debug("%s : get POWER_SUPPLY_PROP_CHARGE_TYPE fail\n", __func__);
 		} else {
 			bc12_type = pval.intval;
-			pr_err("POWER_SUPPLY_PROP_CHARGE_TYPE bc12_type: %d\n", bc12_type);
+			pr_debug("POWER_SUPPLY_PROP_CHARGE_TYPE bc12_type: %d\n", bc12_type);
 		}
 
 		pd_active = nopmi_get_pd_active(chg);
@@ -2586,7 +2586,7 @@ static ssize_t attr_charging_type_show(struct device *dev,
 			}
 		}
 	}
-	pr_err("%s: usb_online=%d,pd_active=%d,pd_pdo_active=%d,batt_charging_type=%d\n",
+	pr_debug("%s: usb_online=%d,pd_active=%d,pd_pdo_active=%d,batt_charging_type=%d\n",
 	__func__, chg->usb_online, pd_active, pd_pdo_active, chg->batt_charging_type);
 
 	for (i = 0; i < ARRAY_SIZE(nopmi_ta_type); i++) {
@@ -2615,12 +2615,12 @@ static ssize_t store_mode_store(struct device *dev,
 	int val = 0;
 	struct nopmi_chg *chg = container_of(attr, struct nopmi_chg , attr_store_mode);
 	ret =  sscanf(buf, "%10d\n", &val);
-	pr_err("store_mode buf %s val=%d\n",buf,val);
+	pr_debug("store_mode buf %s val=%d\n",buf,val);
 	if(ret < 0) {
 		return -EINVAL;
 	}
 	chg->batt_store_mode = val;
-	pr_err("%s: batt_store_mode=%d\n", __func__, chg->batt_store_mode);
+	pr_debug("%s: batt_store_mode=%d\n", __func__, chg->batt_store_mode);
 
 	cancel_delayed_work_sync(&chg->store_mode_check_work);
 	schedule_delayed_work(&chg->store_mode_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
@@ -2782,7 +2782,7 @@ static int nopmi_init_batt_psy(struct nopmi_chg *chg)
                 return -EINVAL;
 
 
-	pr_info("nopmi_init_batt_psy successful !\n");
+	pr_debug("nopmi_init_batt_psy successful !\n");
 	return rc;
 }
 
@@ -2792,7 +2792,7 @@ static int ChargerType_to_UsbType(const union power_supply_propval *val,int *usb
 	int tmp_usb_type = 0;
 	propval.intval = 0;
 
-	pr_err("chargertype = %d\n", val->intval);
+	pr_debug("chargertype = %d\n", val->intval);
 	switch (val->intval) {
 		case POWER_SUPPLY_USB_TYPE_FLOAT:
 			propval.intval = 1;
@@ -2823,12 +2823,12 @@ static int ChargerType_to_UsbType(const union power_supply_propval *val,int *usb
 	if ((g_nopmi_chg->batt_slate_mode == 1) || (g_nopmi_chg->batt_slate_mode == 2)){
 		tmp_usb_type = POWER_SUPPLY_TYPE_UNKNOWN;
 		propval.intval = 0;
-		pr_err("slate mode open ac_online equal 0");
+		pr_debug("slate mode open ac_online equal 0");
 	}
 
 	if(usb_type != NULL)
 		*usb_type = tmp_usb_type;
-	pr_err("usbtype = %d,ac_online = %d\n", tmp_usb_type, propval.intval);
+	pr_debug("usbtype = %d,ac_online = %d\n", tmp_usb_type, propval.intval);
 
 	return propval.intval;
 }
@@ -2855,7 +2855,7 @@ static int nopmi_ac_set_prop(struct power_supply *psy,
 		default:
 			break;
 	}
-	pr_err("%s psp:%d,main_chgdet:%d,ac_hold_online:%d,val:%d\n", __func__,
+	pr_debug("%s psp:%d,main_chgdet:%d,ac_hold_online:%d,val:%d\n", __func__,
 			psp,nopmi_chg->main_chgdet,nopmi_chg->ac_hold_online,val->intval);
 	return rc;
 }
@@ -2906,7 +2906,7 @@ static int nopmi_ac_get_prop(struct power_supply *psy,
 			pval->intval = 0;
 			break;
 	}
-	pr_err("%s = %d,ac_hold_online:%d,main_chgdet:%d\n",
+	pr_debug("%s = %d,ac_hold_online:%d,main_chgdet:%d\n",
                __func__, psp,nopmi_chg->ac_hold_online,nopmi_chg->main_chgdet);
 	return rc;
 }
@@ -2944,7 +2944,7 @@ static int nopmi_init_ac_psy(struct nopmi_chg *chg)
 	chg->ac_hold_online = true;
 	chg->main_chgdet = false;
 
-	pr_info("nopmi_init_ac_psy successful !\n");
+	pr_debug("nopmi_init_ac_psy successful !\n");
 	return rc;
 }
 
@@ -2979,11 +2979,11 @@ static int nopmi_usb_get_prop(struct power_supply *psy,
 	struct nopmi_chg *nopmi_chg = power_supply_get_drvdata(psy);
 	val->intval = 0;
 
-	pr_info("%s psp=%d,val->intval=%d,ac_hold_online:%d",__func__, psp, val->intval, nopmi_chg->ac_hold_online);
+	pr_debug("%s psp=%d,val->intval=%d,ac_hold_online:%d",__func__, psp, val->intval, nopmi_chg->ac_hold_online);
 	switch (psp) {
 		case POWER_SUPPLY_PROP_PRESENT:
 			if ((nopmi_chg->batt_slate_mode == 1) || (nopmi_chg->batt_slate_mode == 2)) {
-				pr_info("slate mode open  usb present equal 0\n");
+				pr_debug("slate mode open  usb present equal 0\n");
 				val->intval = 0;
 				break;
 			}
@@ -2995,12 +2995,12 @@ static int nopmi_usb_get_prop(struct power_supply *psy,
 			break;
 		case POWER_SUPPLY_PROP_ONLINE:
 			if ((nopmi_chg->batt_slate_mode == 1) || (nopmi_chg->batt_slate_mode == 2)) {
-				pr_info("slate mode open  usb online equal 0\n");
+				pr_debug("slate mode open  usb online equal 0\n");
 				val->intval = 0;
 				break;
 			}
 		if (strcmp(nopmi_chg->batt_full_capacity,"SLEEP") && nopmi_chg->batt_full_capacity_soc == STOP_CHARGE_SOC && soc_full == 1) {
-			pr_info("battery protect set usb online  0\n");
+			pr_debug("battery protect set usb online  0\n");
 				val->intval = 0;
 				break;
 		}
@@ -3020,7 +3020,7 @@ static int nopmi_usb_get_prop(struct power_supply *psy,
 					pr_err("%s : get POWER_SUPPLY_PROP_ONLINE fail\n", __func__);
 				} else {
 					val->intval = value.intval;
-					pr_info("POWER_SUPPLY_PROP_ONLINE val->intval: %d\n",val->intval);
+					pr_debug("POWER_SUPPLY_PROP_ONLINE val->intval: %d\n",val->intval);
 				}
 			}
 			if(nopmi_chg->ac_hold_online || !(nopmi_chg->main_chgdet))
@@ -3075,13 +3075,13 @@ static int nopmi_usb_set_prop(struct power_supply *psy,
 	//union power_supply_propval pval = {0, };
 	//union power_supply_propval pval2 = {0, };
 
-	pr_info("psp=%d,val->intval=%d", psp, val->intval);
+	pr_debug("psp=%d,val->intval=%d", psp, val->intval);
 	switch (psp) {
 		case POWER_SUPPLY_PROP_PRESENT:
 			break;
 		case POWER_SUPPLY_PROP_ONLINE:
 			nopmi_chg->usb_online = val->intval;
-			pr_err("nopmi_usb_online = %d\n",nopmi_chg->usb_online);
+			pr_debug("nopmi_usb_online = %d\n",nopmi_chg->usb_online);
 			if(nopmi_chg->usb_online)
 			{
 				pm_stay_awake(nopmi_chg->dev);
@@ -3090,7 +3090,7 @@ static int nopmi_usb_set_prop(struct power_supply *psy,
 				}
 				if(nopmi_chg->fcc_votable){
 					vote(nopmi_chg->fcc_votable, BAT_VERIFY_VOTER, true, VERIFY_BAT);
-					pr_info("VERIFY_BAT 5000ma successful !\n");
+					pr_debug("VERIFY_BAT 5000ma successful !\n");
 				}
 				start_nopmi_chg_workfunc();
 			}else{
@@ -3100,7 +3100,7 @@ static int nopmi_usb_set_prop(struct power_supply *psy,
 			ret = 0;
 
 			TP_usb_plugged_in_flag = nopmi_chg->usb_online;
-			pr_info("TP_usb_plugged_in_flag=%d, psp=%d,val->intval=%d\n", TP_usb_plugged_in_flag, psp, val->intval);
+			pr_debug("TP_usb_plugged_in_flag=%d, psp=%d,val->intval=%d\n", TP_usb_plugged_in_flag, psp, val->intval);
 			break;
 		case POWER_SUPPLY_PROP_CHARGE_TERM_CURRENT:
 			rc = power_supply_set_property(nopmi_chg->main_psy, psp, val);
@@ -3190,7 +3190,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_above_t4_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_above_t4_cv = val;
 	else {
-		pr_err("use default JEITA_TEMP_ABOVE_T4_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_ABOVE_T4_CV:%d\n",
 		   JEITA_TEMP_ABOVE_T4_CV);
 		chg->jeita_ctl.dt.jeita_temp_above_t4_cv = JEITA_TEMP_ABOVE_T4_CV;
 	}
@@ -3198,7 +3198,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_t3_to_t4_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_t3_to_t4_cv	 = val;
 	else {
-		pr_err("use default JEITA_TEMP_T3_TO_T4_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_T3_TO_T4_CV:%d\n",
 		   JEITA_TEMP_T3_TO_T4_CV);
 		chg->jeita_ctl.dt.jeita_temp_t3_to_t4_cv = JEITA_TEMP_T3_TO_T4_CV;
 	}
@@ -3206,7 +3206,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_t2_to_t3_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_t2_to_t3_cv = val;
 	else {
-		pr_err("use default JEITA_TEMP_T2_TO_T3_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_T2_TO_T3_CV:%d\n",
 		   JEITA_TEMP_T2_TO_T3_CV);
 		chg->jeita_ctl.dt.jeita_temp_t2_to_t3_cv = JEITA_TEMP_T2_TO_T3_CV;
 	}
@@ -3214,7 +3214,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_t1p5_to_t2_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_t1p5_to_t2_cv = val;
 	else {
-		pr_err("use default JEITA_TEMP_T1P5_TO_T2_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_T1P5_TO_T2_CV:%d\n",
 		   JEITA_TEMP_T1P5_TO_T2_CV);
 		chg->jeita_ctl.dt.jeita_temp_t1p5_to_t2_cv = JEITA_TEMP_T1P5_TO_T2_CV;
 	}
@@ -3222,7 +3222,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_t1_to_t1p5_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_t1_to_t1p5_cv = val;
 	else {
-		pr_err("use default JEITA_TEMP_T1_TO_T1P5_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_T1_TO_T1P5_CV:%d\n",
 		   JEITA_TEMP_T1_TO_T1P5_CV);
 		chg->jeita_ctl.dt.jeita_temp_t1_to_t1p5_cv = JEITA_TEMP_T1_TO_T1P5_CV;
 	}
@@ -3230,7 +3230,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_t0_to_t1_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_t0_to_t1_cv = val;
 	else {
-		pr_err("use default JEITA_TEMP_T0_TO_T1_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_T0_TO_T1_CV:%d\n",
 		   JEITA_TEMP_T0_TO_T1_CV);
 		chg->jeita_ctl.dt.jeita_temp_t0_to_t1_cv = JEITA_TEMP_T0_TO_T1_CV;
 	}
@@ -3238,7 +3238,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_tn1_to_t0_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_tn1_to_t0_cv = val;
 	else {
-		pr_err("use default JEITA_TEMP_TN1_TO_T0_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_TN1_TO_T0_CV:%d\n",
 		   JEITA_TEMP_TN1_TO_T0_CV);
 		chg->jeita_ctl.dt.jeita_temp_tn1_to_t0_cv = JEITA_TEMP_TN1_TO_T0_CV;
 	}
@@ -3246,7 +3246,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "jeita_temp_below_t0_cv", &val) >= 0)
 		chg->jeita_ctl.dt.jeita_temp_below_t0_cv = val;
 	else {
-		pr_err("use default JEITA_TEMP_BELOW_T0_CV:%d\n",
+		pr_debug("use default JEITA_TEMP_BELOW_T0_CV:%d\n",
 		   JEITA_TEMP_BELOW_T0_CV);
 		chg->jeita_ctl.dt.jeita_temp_below_t0_cv = JEITA_TEMP_BELOW_T0_CV;
 	}
@@ -3254,7 +3254,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "normal-charge-voltage", &val) >= 0)
 		chg->jeita_ctl.dt.normal_charge_voltage = val;
 	else {
-		pr_err("use default JEITA_TEMP_NORMAL_VOLTAGE:%d\n",
+		pr_debug("use default JEITA_TEMP_NORMAL_VOLTAGE:%d\n",
 		   JEITA_TEMP_NORMAL_VOLTAGE);
 		chg->jeita_ctl.dt.normal_charge_voltage = JEITA_TEMP_NORMAL_VOLTAGE;
 	}
@@ -3269,28 +3269,28 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t4_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t4_thres = val;
 	else {
-		pr_err("use default TEMP_T4_THRES:%d\n",
+		pr_debug("use default TEMP_T4_THRES:%d\n",
 		   TEMP_T4_THRES);
 		chg->jeita_ctl.dt.temp_t4_thres = TEMP_T4_THRES;
 	}
 	if (of_property_read_u32(np, "temp_t4_plus_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t4_plus_thres = val;
 	else {
-		pr_err("use default temp_t4_plus_thres:%d\n",
+		pr_debug("use default temp_t4_plus_thres:%d\n",
 		   TEMP_T4_PLUS_THRES);
 		chg->jeita_ctl.dt.temp_t4_plus_thres = TEMP_T4_PLUS_THRES;
 	}
 	if (of_property_read_u32(np, "temp_t3_plus_fcc", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t3_plus_fcc = val;
 	else {
-		pr_err("use default temp_t3_plus_fcc:%d\n",
+		pr_debug("use default temp_t3_plus_fcc:%d\n",
 		   TEMP_T3_PLUS_FCC);
 		chg->jeita_ctl.dt.temp_t3_plus_fcc = TEMP_T3_PLUS_FCC;
 	}
 	if (of_property_read_u32(np, "temp_t4_thres_minus_x_degree", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t4_thres_minus_x_degree = val;
 	else {
-		pr_err("use default TEMP_T4_THRES_MINUS_X_DEGREE:%d\n",
+		pr_debug("use default TEMP_T4_THRES_MINUS_X_DEGREE:%d\n",
 		   TEMP_T4_THRES_MINUS_X_DEGREE);
 		chg->jeita_ctl.dt.temp_t4_thres_minus_x_degree =
 				   TEMP_T4_THRES_MINUS_X_DEGREE;
@@ -3299,7 +3299,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t3_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t3_thres = val;
 	else {
-		pr_err("use default TEMP_T3_THRES:%d\n",
+		pr_debug("use default TEMP_T3_THRES:%d\n",
 		   TEMP_T3_THRES);
 		chg->jeita_ctl.dt.temp_t3_thres = TEMP_T3_THRES;
 	}
@@ -3307,7 +3307,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t3_thres_minus_x_degree", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t3_thres_minus_x_degree = val;
 	else {
-		pr_err("use default TEMP_T3_THRES_MINUS_X_DEGREE:%d\n",
+		pr_debug("use default TEMP_T3_THRES_MINUS_X_DEGREE:%d\n",
 		   TEMP_T3_THRES_MINUS_X_DEGREE);
 		chg->jeita_ctl.dt.temp_t3_thres_minus_x_degree =
 				   TEMP_T3_THRES_MINUS_X_DEGREE;
@@ -3316,7 +3316,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t2_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t2_thres = val;
 	else {
-		pr_err("use default TEMP_T2_THRES:%d\n",
+		pr_debug("use default TEMP_T2_THRES:%d\n",
 		   TEMP_T2_THRES);
 		chg->jeita_ctl.dt.temp_t2_thres = TEMP_T2_THRES;
 	}
@@ -3324,7 +3324,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t2_thres_plus_x_degree", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t2_thres_plus_x_degree = val;
 	else {
-		pr_err("use default TEMP_T2_THRES_PLUS_X_DEGREE:%d\n",
+		pr_debug("use default TEMP_T2_THRES_PLUS_X_DEGREE:%d\n",
 		   TEMP_T2_THRES_PLUS_X_DEGREE);
 		chg->jeita_ctl.dt.temp_t2_thres_plus_x_degree =
 				   TEMP_T2_THRES_PLUS_X_DEGREE;
@@ -3333,7 +3333,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t1p5_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t1p5_thres = val;
 	else {
-		pr_err("use default TEMP_T1P5_THRES:%d\n",
+		pr_debug("use default TEMP_T1P5_THRES:%d\n",
 		   TEMP_T1P5_THRES);
 		chg->jeita_ctl.dt.temp_t1p5_thres = TEMP_T1P5_THRES;
 	}
@@ -3341,7 +3341,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t1p5_thres_plus_x_degree", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t1p5_thres_plus_x_degree = val;
 	else {
-		pr_err("use default TEMP_T1P5_THRES_PLUS_X_DEGREE:%d\n",
+		pr_debug("use default TEMP_T1P5_THRES_PLUS_X_DEGREE:%d\n",
 		   TEMP_T1P5_THRES_PLUS_X_DEGREE);
 		chg->jeita_ctl.dt.temp_t1p5_thres_plus_x_degree =
 				   TEMP_T1P5_THRES_PLUS_X_DEGREE;
@@ -3350,7 +3350,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t1_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t1_thres = val;
 	else {
-		pr_err("use default TEMP_T1_THRES:%d\n",
+		pr_debug("use default TEMP_T1_THRES:%d\n",
 		   TEMP_T1_THRES);
 		chg->jeita_ctl.dt.temp_t1_thres = TEMP_T1_THRES;
 	}
@@ -3358,7 +3358,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t1_thres_plus_x_degree", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t1_thres_plus_x_degree = val;
 	else {
-		pr_err("use default TEMP_T1_THRES_PLUS_X_DEGREE:%d\n",
+		pr_debug("use default TEMP_T1_THRES_PLUS_X_DEGREE:%d\n",
 		   TEMP_T1_THRES_PLUS_X_DEGREE);
 		chg->jeita_ctl.dt.temp_t1_thres_plus_x_degree =
 				   TEMP_T1_THRES_PLUS_X_DEGREE;
@@ -3367,7 +3367,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t0_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t0_thres = val;
 	else {
-		pr_err("use default TEMP_T0_THRES:%d\n",
+		pr_debug("use default TEMP_T0_THRES:%d\n",
 		   TEMP_T0_THRES);
 		chg->jeita_ctl.dt.temp_t0_thres = TEMP_T0_THRES;
 	}
@@ -3375,7 +3375,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t0_thres_plus_x_degree", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t0_thres_plus_x_degree = val;
 	else {
-		pr_err("use default TEMP_T0_THRES_PLUS_X_DEGREE:%d\n",
+		pr_debug("use default TEMP_T0_THRES_PLUS_X_DEGREE:%d\n",
 		   TEMP_T0_THRES_PLUS_X_DEGREE);
 		chg->jeita_ctl.dt.temp_t0_thres_plus_x_degree =
 				   TEMP_T0_THRES_PLUS_X_DEGREE;
@@ -3384,7 +3384,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_tn1_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_tn1_thres = val;
 	else {
-		pr_err("use default TEMP_TN1_THRES:%d\n",
+		pr_debug("use default TEMP_TN1_THRES:%d\n",
 		   TEMP_TN1_THRES);
 		chg->jeita_ctl.dt.temp_tn1_thres = TEMP_TN1_THRES;
 	}
@@ -3392,7 +3392,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_tn1_thres_plus_x_degree", &val) >= 0)
 		chg->jeita_ctl.dt.temp_tn1_thres_plus_x_degree = val;
 	else {
-		pr_err("use default TEMP_TN1_THRES_PLUS_X_DEGREE:%d\n",
+		pr_debug("use default TEMP_TN1_THRES_PLUS_X_DEGREE:%d\n",
 		   TEMP_TN1_THRES_PLUS_X_DEGREE);
 		chg->jeita_ctl.dt.temp_tn1_thres_plus_x_degree =
 				   TEMP_TN1_THRES_PLUS_X_DEGREE;
@@ -3401,7 +3401,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_neg_10_thres", &val) >= 0)
 		chg->jeita_ctl.dt.temp_neg_10_thres = val;
 	else {
-		pr_err("use default TEMP_NEG_10_THRES:%d\n",
+		pr_debug("use default TEMP_NEG_10_THRES:%d\n",
 		   TEMP_NEG_10_THRES);
 		chg->jeita_ctl.dt.temp_neg_10_thres = TEMP_NEG_10_THRES;
 	}
@@ -3409,7 +3409,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t3_to_t4_fcc", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t3_to_t4_fcc = val;
 	else {
-		pr_err("use default TEMP_T3_TO_T4_FCC:%d\n",
+		pr_debug("use default TEMP_T3_TO_T4_FCC:%d\n",
 		   TEMP_T3_TO_T4_FCC);
 		chg->jeita_ctl.dt.temp_t3_to_t4_fcc = TEMP_T3_TO_T4_FCC;
 	}
@@ -3417,7 +3417,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t2_to_t3_fcc", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t2_to_t3_fcc = val;
 	else {
-		pr_err("use default TEMP_T2_TO_T3_FCC:%d\n",
+		pr_debug("use default TEMP_T2_TO_T3_FCC:%d\n",
 		   TEMP_T2_TO_T3_FCC);
 		chg->jeita_ctl.dt.temp_t2_to_t3_fcc = TEMP_T2_TO_T3_FCC;
 	}
@@ -3425,7 +3425,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t1p5_to_t2_fcc", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t1p5_to_t2_fcc = val;
 	else {
-		pr_err("use default TEMP_T1P5_TO_T2_FCC:%d\n",
+		pr_debug("use default TEMP_T1P5_TO_T2_FCC:%d\n",
 		   TEMP_T1P5_TO_T2_FCC);
 		chg->jeita_ctl.dt.temp_t1p5_to_t2_fcc = TEMP_T1P5_TO_T2_FCC;
 	}
@@ -3433,7 +3433,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t1_to_t1p5_fcc", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t1_to_t1p5_fcc = val;
 	else {
-		pr_err("use default TEMP_T1_TO_T1P5_FCC:%d\n",
+		pr_debug("use default TEMP_T1_TO_T1P5_FCC:%d\n",
 		   TEMP_T1_TO_T1P5_FCC);
 		chg->jeita_ctl.dt.temp_t1_to_t1p5_fcc = TEMP_T1_TO_T1P5_FCC;
 	}
@@ -3441,7 +3441,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_t0_to_t1_fcc", &val) >= 0)
 		chg->jeita_ctl.dt.temp_t0_to_t1_fcc = val;
 	else {
-		pr_err("use default TEMP_T0_TO_T1_FCC:%d\n",
+		pr_debug("use default TEMP_T0_TO_T1_FCC:%d\n",
 		   TEMP_T0_TO_T1_FCC);
 		chg->jeita_ctl.dt.temp_t0_to_t1_fcc = TEMP_T0_TO_T1_FCC;
 	}
@@ -3449,7 +3449,7 @@ static int nopmi_parse_dt_jeita(struct nopmi_chg *chg, struct device_node *np)
 	if (of_property_read_u32(np, "temp_tn1_to_t0_fcc", &val) >= 0)
 		chg->jeita_ctl.dt.temp_tn1_to_t0_fcc = val;
 	else {
-		pr_err("use default TEMP_TN1_TO_T0_FCC:%d\n",
+		pr_debug("use default TEMP_TN1_TO_T0_FCC:%d\n",
 		   TEMP_TN1_TO_T0_FCC);
 		chg->jeita_ctl.dt.temp_tn1_to_t0_fcc = TEMP_TN1_TO_T0_FCC;
 	}
@@ -3501,7 +3501,7 @@ static int nopmi_parse_dt(struct nopmi_chg *chg)
 	if (rc < 0)
 		chg->dt.batt_profile_fv_uv = -EINVAL;
 	else
-		pr_err("nopmi_parse_dt %d\n",chg->dt.batt_profile_fv_uv);
+		pr_debug("nopmi_parse_dt %d\n",chg->dt.batt_profile_fv_uv);
 
 	rc = nopmi_parse_dt_jeita(chg, np);
 	if (rc < 0)
@@ -3522,7 +3522,7 @@ static void nopmi_chg_workfunc(struct work_struct *work)
 	//static int last_quick_charge_type = 0;
 	//int val = 0;
 
-	pr_err(" nopmi_usb_online=%d\n",chg->usb_online);
+	pr_debug(" nopmi_usb_online=%d\n",chg->usb_online);
 	if (chg->usb_online) {
 		/*psy = power_supply_get_by_name("usb");
 		if (!psy) {
@@ -3537,7 +3537,7 @@ static void nopmi_chg_workfunc(struct work_struct *work)
 			cancel_delayed_work_sync(&chg->xm_prop_change_work);
 			schedule_delayed_work(&chg->xm_prop_change_work, msecs_to_jiffies(100));
 
-			pr_err("%s nopmi_get_quick_charge_type[%d]:last_quick_charge_type[%d]\n",
+			pr_debug("%s nopmi_get_quick_charge_type[%d]:last_quick_charge_type[%d]\n",
 					 __func__, val, last_quick_charge_type);
 
 			last_quick_charge_type = val;
@@ -3546,13 +3546,13 @@ static void nopmi_chg_workfunc(struct work_struct *work)
 		start_nopmi_chg_jeita_workfunc();
 		schedule_delayed_work(&chg->nopmi_chg_work, msecs_to_jiffies(NOPMI_CHG_WORKFUNC_GAP));
 	} else {
-		pr_err("usb supply not found or couldn't read usb_present property ,dont start nopmi_chg_work !\n");
+		pr_debug("usb supply not found or couldn't read usb_present property ,dont start nopmi_chg_work !\n");
 	}
 }
 
 static void start_nopmi_chg_workfunc(void)
 {
-	pr_err("g_nopmi_chg:0x%x\n", g_nopmi_chg);
+	pr_debug("g_nopmi_chg:0x%x\n", g_nopmi_chg);
 
 	if(g_nopmi_chg) {
 		schedule_delayed_work(&g_nopmi_chg->nopmi_chg_work, 0);
@@ -3565,7 +3565,7 @@ static void start_nopmi_chg_workfunc(void)
 
 static void stop_nopmi_chg_workfunc(void)
 {
-	pr_err("g_nopmi_chg:0x%x\n", g_nopmi_chg);
+	pr_debug("g_nopmi_chg:0x%x\n", g_nopmi_chg);
 
 	if(g_nopmi_chg) {
 		cancel_delayed_work_sync(&g_nopmi_chg->cvstep_monitor_work);
@@ -3584,7 +3584,7 @@ static int nopmi_select_cycle(struct nopmi_chg *nopmi_chg)
 	int ret = 0;
 
 	if (!nopmi_chg->bms_psy) {
-		pr_err("nopmi_chg->bms_psy: is NULL !\n");
+		pr_debug("nopmi_chg->bms_psy: is NULL !\n");
 		return -EINVAL;
 	}
 
@@ -3595,7 +3595,7 @@ static int nopmi_select_cycle(struct nopmi_chg *nopmi_chg)
 	}
 
 	cycle_count_now = pval.intval;
-	pr_info("cycle count now: %d, nopmi_chg->cycle_count: %d, CYCLE_COUNT: %d.\n",
+	pr_debug("cycle count now: %d, nopmi_chg->cycle_count: %d, CYCLE_COUNT: %d.\n",
 			cycle_count_now, nopmi_chg->cycle_count, CYCLE_COUNT);
 
 	if(nopmi_chg->cycle_count > 0){
@@ -3653,19 +3653,19 @@ static void  nopmi_cv_step_monitor_work(struct work_struct *work)
 		goto out;
 	}
 
-	pr_info("fg_cc_cv_step_check: batt_volt:%d batt_curr:%d", batt_volt, batt_curr);
+	pr_debug("fg_cc_cv_step_check: batt_volt:%d batt_curr:%d", batt_volt, batt_curr);
 
 	/*discharging*/
   	if(!nopmi_chg->fcc_votable){
 		nopmi_chg->fcc_votable  = find_votable("FCC");
 		if(!nopmi_chg->fcc_votable){
-			pr_err("Not found fcc_votable, will nopmi_cv_step_monitor_work !\n");
+			pr_debug("Not found fcc_votable, will nopmi_cv_step_monitor_work !\n");
 			goto out;
 		}
 	}
 
 	if(batt_curr < 0){
-		pr_err("batt_curr < 0, will nopmi_cv_step_monitor_work !\n");
+		pr_debug("batt_curr < 0, will nopmi_cv_step_monitor_work !\n");
 		vote(nopmi_chg->fcc_votable, CC_CV_STEP_VOTER, false, votFCC);
 		goto out;
 	}
@@ -3687,7 +3687,7 @@ static void  nopmi_cv_step_monitor_work(struct work_struct *work)
 			if(count >= 2){
 				stepdown = true;
 				count = 0;
-				pr_info("fg_cc_cv_step_check:stepdown");
+				pr_debug("fg_cc_cv_step_check:stepdown");
 			}
 			break;
 		}
@@ -3714,14 +3714,14 @@ static void  nopmi_cv_step_monitor_work(struct work_struct *work)
 		votFCC = finalFCC - STEP_DOWN_CURR_MA;
 
 	vote(nopmi_chg->fcc_votable, CC_CV_STEP_VOTER, true, votFCC);
-	pr_info("fg_cc_cv_step_check: i:%d cccv_step vote:%d stepdown:%d finalFCC:%d",
+	pr_debug("fg_cc_cv_step_check: i:%d cccv_step vote:%d stepdown:%d finalFCC:%d",
 					i, votFCC, stepdown, finalFCC);
 
 out:
 	schedule_delayed_work(&nopmi_chg->cvstep_monitor_work,
 				msecs_to_jiffies(NOPMI_CHG_CV_STEP_MONITOR_WORKFUNC_GAP));
 
-	pr_info("nopmi_cv_step_monitor_work: end");
+	pr_debug("nopmi_cv_step_monitor_work: end");
 }
 
 
@@ -3737,7 +3737,7 @@ static void  nopmi_fv_vote_monitor_work(struct work_struct *work)
 	int charge_afc = 0;
 	static int  quick_charge_pre = 0;
 
-	pr_info("nopmi_fv_vote_monitor_work: start");
+	pr_debug("nopmi_fv_vote_monitor_work: start");
 
 	ret = power_supply_get_property(nopmi_chg->bms_psy, POWER_SUPPLY_PROP_CYCLE_COUNT, &pval);
   	if(ret < 0){
@@ -3745,10 +3745,10 @@ static void  nopmi_fv_vote_monitor_work(struct work_struct *work)
   		goto out;
   	}
 	debug_battery_cycle_count = nopmi_chg->battery_cycle;
-	pr_err("debug battery count %d\n",debug_battery_cycle_count);
+	pr_debug("debug battery count %d\n",debug_battery_cycle_count);
 
 	battery_cycle_count = pval.intval;
-	pr_err("battery count %d\n",battery_cycle_count);
+	pr_debug("battery count %d\n",battery_cycle_count);
 
 	if(nopmi_chg->battery_cycle) {
 		if (nopmi_chg->battery_cycle >= CYCLE_COUNT_STEP4)
@@ -3762,7 +3762,7 @@ static void  nopmi_fv_vote_monitor_work(struct work_struct *work)
 		else
 			fv = FLOAT_VOLTAGE_DEFAULT;
 
-		pr_err("battery_cycle = %d, fv = %d\n", nopmi_chg->battery_cycle, fv);
+		pr_debug("battery_cycle = %d, fv = %d\n", nopmi_chg->battery_cycle, fv);
 	} else {
 		if (pval.intval >= CYCLE_COUNT_STEP4)
 			fv = FLOAT_VOLTAGE_STEP4;
@@ -3775,7 +3775,7 @@ static void  nopmi_fv_vote_monitor_work(struct work_struct *work)
 		else
 			fv = FLOAT_VOLTAGE_DEFAULT;
 
-		pr_err("cyclt_count = %d, fv = %d\n", pval.intval, fv);
+		pr_debug("cyclt_count = %d, fv = %d\n", pval.intval, fv);
 	}  	
   
 	sm5602_CV =fv;
@@ -3785,12 +3785,12 @@ static void  nopmi_fv_vote_monitor_work(struct work_struct *work)
 	ret = nopmi_chg_get_iio_channel(nopmi_chg,
 			NOPMI_MAIN, MAIN_CHARGE_AFC, &charge_afc);
 	if (ret < 0) {
-		pr_err("Couldn't get iio usb_ma\n");
+		pr_err_ratelimited("Couldn't get iio usb_ma\n");
 	}
 
 	ret = power_supply_get_property(nopmi_chg->bms_psy, POWER_SUPPLY_PROP_STATUS, &pval);
 	if (ret < 0) {
- 		pr_err("couldn't read batt charger status property, ret=%d\n", ret);
+ 		pr_err_ratelimited("couldn't read batt charger status property, ret=%d\n", ret);
 	}
 	is_charge_pre = is_charge;
 	if(pval.intval == POWER_SUPPLY_STATUS_CHARGING) {
@@ -3798,10 +3798,10 @@ static void  nopmi_fv_vote_monitor_work(struct work_struct *work)
 	} else {
 		is_charge = false;
 	}
-	pr_err("%s:pd_active=%d,charge_afc=%d,quick_charge_pre=%d\n", __func__, pd_active, charge_afc, quick_charge_pre);
+	pr_debug("%s:pd_active=%d,charge_afc=%d,quick_charge_pre=%d\n", __func__, pd_active, charge_afc, quick_charge_pre);
 	if ((!is_charge_pre && is_charge) || (((pd_active == 1) || (charge_afc == 1)) && (quick_charge_pre == 0))) {
 		vote(nopmi_chg->fv_votable, CYCLE_COUNT_VOTER, false, fv);
-		pr_err("cancel vote fv, charge status = %d, battery_cycle = %d , is_charge_pre = %d, is_charge = %d\n", pval.intval, nopmi_chg->battery_cycle,is_charge_pre,is_charge);
+		pr_debug("cancel vote fv, charge status = %d, battery_cycle = %d , is_charge_pre = %d, is_charge = %d\n", pval.intval, nopmi_chg->battery_cycle,is_charge_pre,is_charge);
 	}
 
 	if ((pd_active == 1) || (charge_afc == 1)) {
@@ -3813,11 +3813,11 @@ static void  nopmi_fv_vote_monitor_work(struct work_struct *work)
 	vote(nopmi_chg->fv_votable, CYCLE_COUNT_VOTER, true, fv);
   	FV_battery_cycle = nopmi_chg->battery_cycle;
 	sm5602_cycle = nopmi_chg->battery_cycle;
-	pr_err("vote fv, charge status = %d, fv = %d\n", pval.intval, fv);
+	pr_debug("vote fv, charge status = %d, fv = %d\n", pval.intval, fv);
 out:
   	schedule_delayed_work(&nopmi_chg->fv_vote_monitor_work,
   				msecs_to_jiffies(NOPMI_CHG_FV_VOTE_MONITOR_WORKFUNC_GAP));
-	pr_info("nopmi_fv_vote_monitor_work: end");
+	pr_debug("nopmi_fv_vote_monitor_work: end");
 }
 
 static void nopmi_thermal_check_work(struct work_struct *work)
@@ -3834,7 +3834,7 @@ static void nopmi_thermal_check_work(struct work_struct *work)
 			fcc_result_pre = get_effective_result(nopmi_chg->fcc_votable);
 		}
 
-		pr_err("thermal_log fcc_re[%d],iscovert[%d],lcd[%d],level[%d],afc[%d]\n",fcc_result_pre,iscovert,nopmi_chg->lcd_status,nopmi_chg->system_temp_level,nopmi_chg->afc_flag);
+		pr_debug("thermal_log fcc_re[%d],iscovert[%d],lcd[%d],level[%d],afc[%d]\n",fcc_result_pre,iscovert,nopmi_chg->lcd_status,nopmi_chg->system_temp_level,nopmi_chg->afc_flag);
 
 		if (nopmi_chg->afc_flag && !nopmi_chg->lcd_status ) {
 			if(fcc_result_pre != CHG_AFC_CURR_LMT) {
@@ -3876,7 +3876,7 @@ static void nopmi_configure_recharging(struct nopmi_chg *nopmi_chg)
 	val = nopmi_chg->batt_soc_rechg;
 
 
-	pr_err("configure_recharging val=%d, current=%d, onlion=%d,soc=%d", val,cur,online,soc);
+	pr_debug("configure_recharging val=%d, current=%d, onlion=%d,soc=%d", val,cur,online,soc);
 	if(val)
 	{
 		if(soc == 100 && cur < 0 && online) 
@@ -3884,7 +3884,7 @@ static void nopmi_configure_recharging(struct nopmi_chg *nopmi_chg)
 		else if(soc < 96) {
 			flag =0;
 		}
-          	pr_err("configure_recharging flag=%d",flag);
+          	pr_debug("configure_recharging flag=%d",flag);
         	if(flag){
 			first_time = true;
 			pval.intval = 0;
@@ -3893,7 +3893,7 @@ static void nopmi_configure_recharging(struct nopmi_chg *nopmi_chg)
 			if (g_nopmi_chg != NULL) {
 			g_nopmi_chg->disable_quick_charge = true;
 			}
-			pr_err("configure_recharging_stop");
+			pr_debug("configure_recharging_stop");
         	}else if(!flag && first_time){
 			first_time = false;
 			pval.intval = 1;
@@ -3902,7 +3902,7 @@ static void nopmi_configure_recharging(struct nopmi_chg *nopmi_chg)
 			if (g_nopmi_chg != NULL) {
 			g_nopmi_chg->disable_quick_charge = false;
 			}
-			pr_err("configure_recharging_enable");
+			pr_debug("configure_recharging_enable");
 			}
 	}else if(first_time)
 	{
@@ -3913,7 +3913,7 @@ static void nopmi_configure_recharging(struct nopmi_chg *nopmi_chg)
 		if (g_nopmi_chg != NULL) {
 			g_nopmi_chg->disable_quick_charge = false;
 		}
-		pr_err("configure_recharging_enable");
+		pr_debug("configure_recharging_enable");
 	}
 }
 
@@ -3928,21 +3928,21 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 	int rc = 0;
 	int soc = 0;
 	int charge_protect_stop_charge;
-	pr_err("batt_capacity_check_work: start batt_full_capacity = %d , batt_full_capacity_pre = %d\n", nopmi_chg->batt_full_capacity_soc, batt_full_capacity_pre);
+	pr_debug("batt_capacity_check_work: start batt_full_capacity = %d , batt_full_capacity_pre = %d\n", nopmi_chg->batt_full_capacity_soc, batt_full_capacity_pre);
 
 	nopmi_configure_recharging(nopmi_chg);
 
 	rc = nopmi_chg_get_iio_channel(nopmi_chg,NOPMI_CP, CHARGE_PUMP_SP_BUS_VOLTAGE, &vbus);
 	if (rc < 0) {
 		schedule_delayed_work(&nopmi_chg->batt_capacity_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
-		pr_err("Couldn't get iio c_plus_voltage\n");
+		pr_err_ratelimited("Couldn't get iio c_plus_voltage\n");
 		return;
 	}
 
 	if (vbus < 4500)
 	{
 		schedule_delayed_work(&nopmi_chg->batt_capacity_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
-		pr_err("batt_full_capacity Not a valid vbus, or the adapter is not in place vbus = %d\n", vbus);
+		pr_debug("batt_full_capacity Not a valid vbus, or the adapter is not in place vbus = %d\n", vbus);
 		return;
 	}
 
@@ -3965,21 +3965,21 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 			pr_err("suspend charge error");
 		}
 
-		pr_err("batt_slate_mode open suspend charge");
+		pr_debug("batt_slate_mode open suspend charge");
 	}else if (nopmi_chg->batt_slate_mode == 0 && ((batt_slate_modepre == 1) || (batt_slate_modepre == 2))) {
 		rc = nopmi_set_prop_input_suspend(nopmi_chg, 0);
 		if(rc < 0) {
 			pr_err("suspend charge recover error");
 		}
-		pr_err("batt_slate_mode open  charge");
+		pr_debug("batt_slate_mode open  charge");
 	}else {
-		pr_err("batt_slate_mode status = batt_slate_mode = %d, batt_slate_modepre = %d\n", nopmi_chg->batt_slate_mode, batt_slate_modepre);
+		pr_debug("batt_slate_mode status = batt_slate_mode = %d, batt_slate_modepre = %d\n", nopmi_chg->batt_slate_mode, batt_slate_modepre);
 	}
 
 	batt_slate_modepre = nopmi_chg->batt_slate_mode;
 
 	if ((nopmi_chg->batt_slate_mode == 1) || (nopmi_chg->batt_slate_mode == 2)) {
-		pr_err("batt_slate_mode open batt_full_capacity close");
+		pr_debug("batt_slate_mode open batt_full_capacity close");
 		schedule_delayed_work(&nopmi_chg->batt_capacity_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
 		return;
 	}
@@ -3988,7 +3988,7 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 	if(charge_protect_stop_charge != 0 && charge_protect_stop_charge != 100){
 		if ((soc < charge_protect_stop_charge && soc_full == 0) || (soc >= charge_protect_stop_charge && soc_full == 1))
 		{
-			pr_err("start batt_full_capacity soc < STOP_CHARGE_SOC not need check\n");
+			pr_debug("start batt_full_capacity soc < STOP_CHARGE_SOC not need check\n");
 			schedule_delayed_work(&nopmi_chg->batt_capacity_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
 			return;
 		}
@@ -4001,7 +4001,7 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 			if (rc < 0) {
 				pr_err("Couldn't disable charge\n");
 			}
-			pr_err("start batt_full_capacity soc > STOP_CHARGE_SOC stop charge\n");
+			pr_debug("start batt_full_capacity soc > STOP_CHARGE_SOC stop charge\n");
 		}/* else if(soc > START_CHARGE_SOC) {
 			if(soc_full != 1) {
 				pval.intval = 1;
@@ -4010,10 +4010,10 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 				if (rc < 0) {
 					pr_err("Couldn't able charge\n");
 				}
-				pr_err("first start batt_full_capacity soc < STOP_CHARGE_SOC start charge\n");
+				pr_debug("first start batt_full_capacity soc < STOP_CHARGE_SOC start charge\n");
 			}
 
-			pr_err("start batt_full_capacity soc > 83 don't start\n");
+			pr_debug("start batt_full_capacity soc > 83 don't start\n");
 		} */ else {
 			soc_full = 0;
 			pval.intval = 1;
@@ -4022,7 +4022,7 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 			if (rc < 0) {
 					pr_err("Couldn't able charge\n");
 			}
-			pr_err("start batt_full_capacity start recharge\n");
+			pr_debug("start batt_full_capacity start recharge\n");
 		}
 		batt_full_capacity_pre = nopmi_chg->batt_full_capacity_soc;
 		if (nopmi_chg->batt_psy == NULL) {
@@ -4038,7 +4038,7 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 			pval.intval = 1;
 			rc = power_supply_set_property(nopmi_chg->usb_psy, POWER_SUPPLY_PROP_ONLINE, &pval);
 			rc = nopmi_set_prop_input_suspend(nopmi_chg, 0);
-			pr_err("batt_full_capacity change,start charge batt_full_capacity =  %d ,batt_full_capacity_pre = %d\n", nopmi_chg->batt_full_capacity_soc, batt_full_capacity_pre);
+			pr_debug("batt_full_capacity change,start charge batt_full_capacity =  %d ,batt_full_capacity_pre = %d\n", nopmi_chg->batt_full_capacity_soc, batt_full_capacity_pre);
 			if (rc < 0) {
 				pr_err("Couldn't able charge\n");
 			}
@@ -4050,10 +4050,10 @@ static void nopmi_batt_capacity_check_work(struct work_struct *work)
 				power_supply_changed(nopmi_chg->batt_psy);
 			}
 		}
-		pr_err("start batt_full_capacity clear batt_full_capacity,start charge\n");
+		pr_debug("start batt_full_capacity clear batt_full_capacity,start charge\n");
 	}
 
-	pr_err("batt_capacity_check_work: end");
+	pr_debug("batt_capacity_check_work: end");
 	schedule_delayed_work(&nopmi_chg->batt_capacity_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
 }
 
@@ -4081,7 +4081,7 @@ static void nopmi_batt_slate_mode_check_work(struct work_struct *work)
 			pr_err("%s:suspend charge recover error", __func__);
 		}
 	}
-	pr_err("batt_slate_mode_check_work: usb_pwer=%d,batt_slate_mode=%d\n", pval.intval, nopmi_chg->batt_slate_mode);
+	pr_debug("batt_slate_mode_check_work: usb_pwer=%d,batt_slate_mode=%d\n", pval.intval, nopmi_chg->batt_slate_mode);
 
 	if (nopmi_chg->batt_slate_mode == 2) {
 		schedule_delayed_work(&nopmi_chg->batt_slate_mode_check_work, msecs_to_jiffies(NOPMI_BATT_SLATE_MODE_CHECK_DELAY));
@@ -4104,11 +4104,11 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 	int store_mode_icl = 0;
 	int store_mode_icharge = 0;
 
-	pr_err("nopmi_store_mode_check_work: start,batt_store_mode=%d,batt_store_mode_pre=%d\n", nopmi_chg->batt_store_mode, batt_store_mode_pre);
+	pr_debug("nopmi_store_mode_check_work: start,batt_store_mode=%d,batt_store_mode_pre=%d\n", nopmi_chg->batt_store_mode, batt_store_mode_pre);
 
 	rc = nopmi_chg_get_iio_channel(nopmi_chg,NOPMI_CP, CHARGE_PUMP_SP_BUS_VOLTAGE, &vbus);
 	if (rc < 0) {
-		pr_err("Couldn't get iio c_plus_voltage\n");
+		pr_err_ratelimited("Couldn't get iio c_plus_voltage\n");
 		schedule_delayed_work(&nopmi_chg->store_mode_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
 		return;
 	}
@@ -4116,7 +4116,7 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 	if (vbus < 4500)
 	{
 		schedule_delayed_work(&nopmi_chg->store_mode_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
-		pr_err("store_mode Not a valid vbus, or the adapter is not in place vbus = %d\n", vbus);
+		pr_debug("store_mode Not a valid vbus, or the adapter is not in place vbus = %d\n", vbus);
 		return;
 	}
 
@@ -4140,7 +4140,7 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 		store_mode_icl = STORE_MODE_5V_ICL;
 		store_mode_icharge = STORE_MODE_5V_ICHARGE;
 	}
-	pr_err("%s:store_mode_icl=%d,store_mode_icharge=%d\n", __func__, store_mode_icl, store_mode_icharge);
+	pr_debug("%s:store_mode_icl=%d,store_mode_icharge=%d\n", __func__, store_mode_icl, store_mode_icharge);
 	if (((nopmi_chg->batt_slate_mode == 1) ||(nopmi_chg->batt_slate_mode == 2))  && batt_slate_modepre == 0)
 	{
 		rc = nopmi_set_prop_input_suspend(nopmi_chg, 1);
@@ -4148,21 +4148,21 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 			pr_err("suspend charge error");
 		}
 
-		pr_err("batt_slate_mode open suspend charge");
+		pr_debug("batt_slate_mode open suspend charge");
 	}else if (nopmi_chg->batt_slate_mode == 0 && ((batt_slate_modepre == 1) || (batt_slate_modepre == 2))) {
 		rc = nopmi_set_prop_input_suspend(nopmi_chg, 0);
 		if(rc < 0) {
 			pr_err("suspend charge recover error");
 		}
-		pr_err("batt_slate_mode open  charge");
+		pr_debug("batt_slate_mode open  charge");
 	}else {
-		pr_err("batt_slate_mode status = batt_slate_mode = %d, batt_slate_modepre = %d\n", nopmi_chg->batt_slate_mode, batt_slate_modepre);
+		pr_debug("batt_slate_mode status = batt_slate_mode = %d, batt_slate_modepre = %d\n", nopmi_chg->batt_slate_mode, batt_slate_modepre);
 	}
 
 	batt_slate_modepre = nopmi_chg->batt_slate_mode;
 
 	if ((nopmi_chg->batt_slate_mode == 1) || (nopmi_chg->batt_slate_mode == 2)) {
-		pr_err("batt_slate_mode open store_mode close");
+		pr_debug("batt_slate_mode open store_mode close");
 		schedule_delayed_work(&nopmi_chg->store_mode_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
 		return;
 	}
@@ -4171,7 +4171,7 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 
 		if ((soc < threshold_high && (batt_store_mode_pre == 1) && !nopmi_chg->is_store_mode_stop_charge) || (soc > threshold_low && nopmi_chg->is_store_mode_stop_charge))
 		{
-			pr_err("already is store mode, not need check\n");
+			pr_debug("already is store mode, not need check\n");
 			if (soc > threshold_low && nopmi_chg->is_store_mode_stop_charge) {
 				vote(nopmi_chg->usb_icl_votable, CHG_INPUT_SUSPEND_VOTER, false, 0);
 				vote(nopmi_chg->usb_icl_votable, CHG_INPUT_SUSPEND_VOTER, true, MAIN_ICL_MIN);
@@ -4194,7 +4194,7 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 			if (rc < 0) {
 				pr_err("Couldn't disable charge\n");
 			}
-			pr_err("start start store mode soc > threshold_high stop charge\n");
+			pr_debug("start start store mode soc > threshold_high stop charge\n");
 		} else if(soc > threshold_low) {
 			if(!nopmi_chg->is_store_mode_stop_charge) {
 				pval.intval = 1;
@@ -4207,9 +4207,9 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 				vote(nopmi_chg->usb_icl_votable, STORE_MODE_VOTER, false, 0);
 				vote(nopmi_chg->fcc_votable, STORE_MODE_VOTER, true, store_mode_icharge);
 				vote(nopmi_chg->usb_icl_votable, STORE_MODE_VOTER, true, store_mode_icl);
-				pr_err("first start store mode socsoc < threshold_high start charge\n");
+				pr_debug("first start store mode socsoc < threshold_high start charge\n");
 			}
-			pr_err("start store mode soc > threshold_low don't start\n");
+			pr_debug("start store mode soc > threshold_low don't start\n");
 		} else {
 			nopmi_chg->is_store_mode_stop_charge = false;
 			pval.intval = 1;
@@ -4222,7 +4222,7 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 			vote(nopmi_chg->usb_icl_votable, STORE_MODE_VOTER, false, 0);
 			vote(nopmi_chg->fcc_votable, STORE_MODE_VOTER, true, store_mode_icharge);
 			vote(nopmi_chg->usb_icl_votable, STORE_MODE_VOTER, true, store_mode_icl);
-			pr_err("start store mode start recharge\n");
+			pr_debug("start store mode start recharge\n");
 		}
 		batt_store_mode_pre = nopmi_chg->batt_store_mode;
 		if (nopmi_chg->batt_psy == NULL) {
@@ -4238,7 +4238,7 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 			pval.intval = 1;
 			rc = power_supply_set_property(nopmi_chg->usb_psy, POWER_SUPPLY_PROP_ONLINE, &pval);
 			rc = nopmi_set_prop_input_suspend(nopmi_chg, 0);
-			pr_err("store mode change,start charge batt_store_mode =  %d ,is_store_mode_stop_charge = %d\n", nopmi_chg->batt_store_mode, nopmi_chg->is_store_mode_stop_charge);
+			pr_debug("store mode change,start charge batt_store_mode =  %d ,is_store_mode_stop_charge = %d\n", nopmi_chg->batt_store_mode, nopmi_chg->is_store_mode_stop_charge);
 			if (rc < 0) {
 				pr_err("Couldn't able charge\n");
 			}
@@ -4251,10 +4251,10 @@ static void nopmi_store_mode_check_work(struct work_struct *work)
 				power_supply_changed(nopmi_chg->batt_psy);
 			}
 		}
-		pr_err("start store mode clear store mode,start charge\n");
+		pr_debug("start store mode clear store mode,start charge\n");
 	}
 
-	pr_err("batt_capacity_check_work: end");
+	pr_debug("batt_capacity_check_work: end");
 	if (nopmi_chg->batt_store_mode == 1) {
 		schedule_delayed_work(&nopmi_chg->store_mode_check_work, msecs_to_jiffies(NOPMI_CHG_BATT_CAPACITY_CHECK_WORKFUNC_GAP));
 	}
@@ -4264,13 +4264,13 @@ static void get_cp_type(struct nopmi_chg *chg)
 {
 	if (is_cp_chan_valid(chg, CHARGE_PUMP_SP_BUS_VOLTAGE)) {
 		chg->cp_type = CP_SP2130;
-		pr_err("It's SP2130\n");
+		pr_debug("It's SP2130\n");
 	} else if(is_cp_chan_valid(chg, (CHARGE_PUMP_SP_BUS_VOLTAGE + UPM6720_IIO_CHANNEL_OFFSET))) {
 		chg->cp_type = CP_UPM6720;
-		pr_err("It's upm6720\n");
+		pr_debug("It's upm6720\n");
 	} else {
 		chg->cp_type = CP_UNKOWN;
-		pr_err("There is no cp chan\n");
+		pr_debug("There is no cp chan\n");
 	}
 }
 
@@ -4372,7 +4372,7 @@ static int nopmi_chg_iio_write_raw(struct iio_dev *indio_dev,
 		else
 			chip->usb_online = 0;
 		if(chip->usb_psy) {
-			pr_info("chip->pd_active: %d\n", chip->pd_active);
+			pr_debug("chip->pd_active: %d\n", chip->pd_active);
 			power_supply_changed(chip->usb_psy);
 		}
 		if (chip) {
@@ -4400,7 +4400,7 @@ static int nopmi_chg_iio_write_raw(struct iio_dev *indio_dev,
 		break;
 	case PSY_IIO_USB_REAL_TYPE:
 		chip->real_type = val1;
-		pr_info("uevent: old_real_type:%d real_type_now:%d \n", old_real_type, chip->real_type );
+		pr_debug("uevent: old_real_type:%d real_type_now:%d \n", old_real_type, chip->real_type );
 		if (old_real_type!=chip->real_type) {
 			if (chip) {
 				chip->update_cont = 15;
@@ -4422,7 +4422,7 @@ static int nopmi_chg_iio_write_raw(struct iio_dev *indio_dev,
 		rc = set_prop_battery_charging_enabled(chip, val1);
 		break;
 	case PSY_IIO_INPUT_SUSPEND:
-		pr_info("Set input suspend prop, value:%d\n", val1);
+		pr_debug("Set input suspend prop, value:%d\n", val1);
 		rc = nopmi_set_prop_input_suspend(chip, val1);
 		break;
 	case PSY_IIO_MTBF_CUR:
@@ -4440,12 +4440,12 @@ static int nopmi_chg_iio_write_raw(struct iio_dev *indio_dev,
 		g_ffc_disable = val1;
 		break;
 	case PSY_IIO_CHARGE_AFC:
-		pr_err("ch_log_afc set_charge_afc[%d] system_level_thermal[%d]\n",val1,chip->system_temp_level);
+		pr_debug("ch_log_afc set_charge_afc[%d] system_level_thermal[%d]\n",val1,chip->system_temp_level);
 		chip->afc_flag = val1;
 		break;
 
 	default:
-		pr_info("Unsupported battery IIO chan %d\n", chan->channel);
+		pr_debug("Unsupported battery IIO chan %d\n", chan->channel);
 		rc = -EINVAL;
 		break;
 	}
@@ -4496,7 +4496,7 @@ static int nopmi_chg_iio_read_raw(struct iio_dev *indio_dev,
 			chip->apdo_curr = 0;
 			chip->apdo_volt = 0;
   		}
-  		pr_info("real_type=%d\n", *val1);
+  		pr_debug("real_type=%d\n", *val1);
 		break;
 	case PSY_IIO_TYPEC_MODE:
 		*val1 = chip->typec_mode;
@@ -4530,11 +4530,11 @@ static int nopmi_chg_iio_read_raw(struct iio_dev *indio_dev,
 		*val1 = g_ffc_disable;
 		break;
 	case PSY_IIO_QUICK_CHARGE_DISABLE:
-		pr_err("%s: read quick charge disable\n",__func__);
+		pr_debug("%s: read quick charge disable\n",__func__);
 		*val1 = g_nopmi_chg->disable_quick_charge;
 		break;
 	case PSY_IIO_PPS_CHARGE_DISABLE:
-                pr_err("%s: read pps charge disable\n",__func__);
+                pr_debug("%s: read pps charge disable\n",__func__);
                 *val1 = g_nopmi_chg->disable_pps_charge;
                 break;
 	default:
@@ -4579,7 +4579,7 @@ static int nopmi_init_iio_psy(struct nopmi_chg *chip)
 	int num_iio_channels = ARRAY_SIZE(nopmi_chg_iio_psy_channels);
 	int rc = 0, i = 0;
 
-	pr_info("nopmi_init_iio_psy start\n");
+	pr_debug("nopmi_init_iio_psy start\n");
 	chip->iio_chan = devm_kcalloc(chip->dev, num_iio_channels,
 				sizeof(*chip->iio_chan), GFP_KERNEL);
 
@@ -4623,9 +4623,9 @@ static int nopmi_init_iio_psy(struct nopmi_chg *chip)
 
 	rc = devm_iio_device_register(chip->dev, indio_dev);
 	if (rc)
-		pr_err("Failed to register nopmi chg IIO device, rc=%d\n", rc);
+		pr_debug("Failed to register nopmi chg IIO device, rc=%d\n", rc);
 
-	pr_info("nopmi chg IIO device, rc=%d\n", rc);
+	pr_debug("nopmi chg IIO device, rc=%d\n", rc);
 
 	return rc;
 }
@@ -4665,7 +4665,7 @@ static int nopmi_chg_ext_init_iio_psy(struct nopmi_chg *chip)
 		return -ENOMEM;
 	}
 
-	pr_err("nopmi_chg_ext_init_iio_psy successful !\n");
+	pr_debug("nopmi_chg_ext_init_iio_psy successful !\n");
 
 	return 0;
 }
@@ -4687,22 +4687,22 @@ static void nopmi_init_config_ext(struct nopmi_chg *nopmi_chg)
 	rc = power_supply_get_property(nopmi_chg->main_psy, POWER_SUPPLY_PROP_ONLINE, &pval);
 	if(!rc) {
 		nopmi_chg->usb_online = pval.intval;
-		pr_err("get usb_online from charge ic: %d\n", nopmi_chg->usb_online);
+		pr_debug("get usb_online from charge ic: %d\n", nopmi_chg->usb_online);
 	} else {
-		pr_err("get usb_online from charge ic fail\n");
+		pr_debug("get usb_online from charge ic fail\n");
 	}
 
 	/*
 	rc = nopmi_chg_get_iio_channel(nopmi_chg, NOPMI_MAIN, MAIN_CHARGE_PD_ACTIVE, &pval.intval);
 	if (!rc) {
 		nopmi_chg->pd_active = pval.intval;
-		pr_err("get pd active from charge ic:%d \n", nopmi_chg->pd_active);
+		pr_debug("get pd active from charge ic:%d \n", nopmi_chg->pd_active);
 		if(nopmi_chg->pd_active)
 		{
 			nopmi_chg->usb_online = 1;
 		}
 	} else {
-		pr_err("get pd active from charge ic fail\n");
+		pr_debug("get pd active from charge ic fail\n");
 	}
 	*/
 
@@ -4713,7 +4713,7 @@ static void nopmi_init_config_ext(struct nopmi_chg *nopmi_chg)
 		{
 			nopmi_chg->usb_online = 1;
 		}
-		pr_err("get charge type from charge ic:%d ,usb_online = %d\n", nopmi_chg->real_type, nopmi_chg->usb_online);
+		pr_debug("get charge type from charge ic:%d ,usb_online = %d\n", nopmi_chg->real_type, nopmi_chg->usb_online);
 	} else {
 		pr_err("get charger type from charge ic fail\n");
 	}
@@ -4728,17 +4728,17 @@ static int nopmi_pd_tcp_notifier_call(struct notifier_block *nb, unsigned long e
 	if (event == TCP_NOTIFY_PD_STATE) {
 		switch (noti->pd_state.connected) {
 		case PD_CONNECT_NONE:
-			pr_err("PD_ACTIVE 0\n");
+			pr_debug("PD_ACTIVE 0\n");
 			g_nopmi_chg->pd_active = 0;
 			g_nopmi_chg->onlypd_active = 0;
 			break;
 		case PD_CONNECT_PE_READY_SNK:
 		case PD_CONNECT_PE_READY_SNK_PD30:
-			pr_err("onlypd_active sink\n");
+			pr_debug("onlypd_active sink\n");
 			g_nopmi_chg->onlypd_active = 1;
 			break;
 		case PD_CONNECT_PE_READY_SNK_APDO:
-			pr_err("PD_ACTIVE sink\n");
+			pr_debug("PD_ACTIVE sink\n");
 			g_nopmi_chg->pd_active = 1;
 			break;
 		default:
@@ -4751,7 +4751,7 @@ static int nopmi_pd_tcp_notifier_call(struct notifier_block *nb, unsigned long e
   			(noti->typec_state.new_state == TYPEC_ATTACHED_SNK ||
   			noti->typec_state.new_state == TYPEC_ATTACHED_CUSTOM_SRC ||
   			noti->typec_state.new_state == TYPEC_ATTACHED_NORP_SRC)) {
-  				pr_err("%s:USB Plug in, cc_or_pol = %d, state = %d\n",__func__,
+  				pr_debug("%s:USB Plug in, cc_or_pol = %d, state = %d\n",__func__,
   					noti->typec_state.polarity, noti->typec_state.new_state);
   		} else if ((noti->typec_state.old_state == TYPEC_ATTACHED_SNK ||
   			noti->typec_state.old_state == TYPEC_ATTACHED_CUSTOM_SRC ||
@@ -4763,7 +4763,7 @@ static int nopmi_pd_tcp_notifier_call(struct notifier_block *nb, unsigned long e
 				rc = vote(g_nopmi_chg->fcc_votable, CHG_INPUT_SUSPEND_VOTER, false, 0);
 				rc |= vote(g_nopmi_chg->usb_icl_votable, CHG_INPUT_SUSPEND_VOTER, false, 0);
 				rc |= vote(g_nopmi_chg->chg_dis_votable, CHG_INPUT_SUSPEND_VOTER, false, 0);
-  				pr_err("USB Plug out soc_full:%d input_suspend %d\n", soc_full, g_nopmi_chg->input_suspend);
+  				pr_debug("USB Plug out soc_full:%d input_suspend %d\n", soc_full, g_nopmi_chg->input_suspend);
   		}
   	}
 
@@ -4774,7 +4774,7 @@ static ssize_t afc_disable_show(struct device *dev,
                        struct device_attribute *attr, char *buf)
 {
 
-       pr_info("%s\n", __func__); 
+       pr_debug("%s\n", __func__); 
 
        if (afc_disabled)
                return sprintf(buf, "AFC is disabled\n");
@@ -4790,7 +4790,7 @@ static ssize_t afc_disable_store(struct device *dev,
        int val = 0, ret = 0;
 
        sscanf(buf, "%d", &val);
-       pr_info("%s, val: %d\n", __func__, val);
+       pr_debug("%s, val: %d\n", __func__, val);
 
        if (!strncasecmp(buf, "1", 1))
                afc_disabled = true;
@@ -4807,7 +4807,7 @@ static ssize_t afc_disable_store(struct device *dev,
        if(ret < 0) {
                pr_err("%s: Fail to set voltage max limit%d\n", __func__, ret);
        } else {
-               pr_info("%s: voltage max limit set to (%d) \n", __func__, ret);
+               pr_debug("%s: voltage max limit set to (%d) \n", __func__, ret);
        }
 
        return count;
@@ -4858,7 +4858,7 @@ static int nopmi_chg_probe(struct platform_device *pdev)
 	union power_supply_propval pval={0, };
 
 	if (probe_cnt == 0)
-		pr_err("start \n");
+		pr_debug("start \n");
 
 	probe_cnt ++;
 
@@ -4891,7 +4891,7 @@ static int nopmi_chg_probe(struct platform_device *pdev)
 			break;
 		}
 	}
-	pr_err("nopmi_get_bms_retry[%d]\n",i);
+	pr_debug("nopmi_get_bms_retry[%d]\n",i);
 	if (IS_ERR_OR_NULL(bms_psy)) {
 		pr_err("Failed power_supply_get_by_name bms\n");
 		return -EPROBE_DEFER;
@@ -4928,7 +4928,7 @@ static int nopmi_chg_probe(struct platform_device *pdev)
         goto err_free;
 	}
 
-	pr_err("really start, probe_cnt = %d \n", probe_cnt);
+	pr_debug("really start, probe_cnt = %d \n", probe_cnt);
 
 	rc = nopmi_parse_dt(nopmi_chg);
 	if (rc < 0) {
@@ -5011,12 +5011,12 @@ static int nopmi_chg_probe(struct platform_device *pdev)
 		goto cleanup;
 	}
 	afc_sysfs_init();
-	pr_err("nopmi_chg probe successfully!\n");
+	pr_debug("nopmi_chg probe successfully!\n");
 
 	return 0;
 cleanup:
 err_free:
-	pr_err("nopmi_chg probe fail\n");
+	pr_debug("nopmi_chg probe fail\n");
 
 	//devm_kfree(&pdev->dev,nopmi_chg);
 
@@ -5050,13 +5050,13 @@ static struct platform_driver nopmi_chg_driver = {
 static int __init nopmi_chg_init(void)
 {
     platform_driver_register(&nopmi_chg_driver);
-	pr_err("nopmi_chg init end\n");
+	pr_debug("nopmi_chg init end\n");
     return 0;
 }
 
 static void __exit nopmi_chg_exit(void)
 {
-	pr_err("nopmi_chg exit\n");
+	pr_debug("nopmi_chg exit\n");
 	platform_driver_unregister(&nopmi_chg_driver);
 }
 

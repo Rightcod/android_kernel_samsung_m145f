@@ -14,7 +14,7 @@ static int sp2130_iio_write_raw(struct iio_dev *indio_dev,
 	case PSY_IIO_CHARGING_ENABLED:
 		sp2130_enable_charge(sc, val1);
 		sp2130_check_charge_enabled(sc, &sc->charge_enabled);
-		sc_info("POWER_SUPPLY_PROP_CHARGING_ENABLED: %s\n",
+		sc_dbg("POWER_SUPPLY_PROP_CHARGING_ENABLED: %s\n",
 				val1 ? "enable" : "disable");
 		break;
 	case PSY_IIO_PRESENT:
@@ -211,7 +211,7 @@ int sp2130_init_iio_psy(struct sp2130 *chip)
 	int num_iio_channels = ARRAY_SIZE(sp2130_iio_psy_channels);
 	int rc, i;
 
-	pr_err("SP2130 sp2130_init_iio_psy start\n");
+	pr_debug("SP2130 sp2130_init_iio_psy start\n");
 	chip->iio_chan = devm_kcalloc(chip->dev, num_iio_channels,
 				sizeof(*chip->iio_chan), GFP_KERNEL);
 	if (!chip->iio_chan)

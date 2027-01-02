@@ -439,7 +439,7 @@ int vote(struct votable *votable, const char *client_str, bool enabled, int val)
 
 	if (!votable || !client_str)
 		return -EINVAL;
-	pr_err("t_c_c in vote votable->name = %s client_str=%s enabled =%d val=%d\n",votable->name,client_str,enabled,val);
+	pr_debug("t_c_c in vote votable->name = %s client_str=%s enabled =%d val=%d\n",votable->name,client_str,enabled,val);
 	lock_votable(votable);
 	client_id = get_client_id(votable, client_str);
 
@@ -879,13 +879,13 @@ static int __init qcom_pmic_voter_init(void)
 	if(ret<0)
 		pr_err("failed to init ipc log\n");
 #endif
-	pr_err("%s enter.\n", __func__);
+	pr_debug("%s enter.\n", __func__);
 	return 0;
 }
 
 static void __exit qcom_pmic_voter_exit(void)
 {
-	pr_err("%s enter.\n", __func__);
+	pr_debug("%s enter.\n", __func__);
 #if IS_ENABLED(CONFIG_FACTORY_BUILD)
 	charger_ipc_logging_deinit();
 #endif

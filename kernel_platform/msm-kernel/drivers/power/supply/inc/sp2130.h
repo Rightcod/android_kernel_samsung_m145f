@@ -149,11 +149,11 @@ do {											\
 #define sc_dbg(fmt, ...)								\
 do {											\
 	if (sc->mode == SP2130_ROLE_MASTER)						\
-		printk(KERN_DEBUG "[sp2130-MASTER]:%s:" fmt, __func__, ##__VA_ARGS__);	\
+		pr_debug("[sp2130-MASTER]:%s:" fmt, __func__, ##__VA_ARGS__);	\
 	else if (sc->mode == SP2130_ROLE_SLAVE)					\
-		printk(KERN_DEBUG "[sp2130-SLAVE]:%s:" fmt, __func__, ##__VA_ARGS__);	\
+		pr_debug("[sp2130-SLAVE]:%s:" fmt, __func__, ##__VA_ARGS__);	\
 	else										\
-		printk(KERN_DEBUG "[sp2130-STANDALONE]:%s:" fmt, __func__, ##__VA_ARGS__);\
+		pr_debug("[sp2130-STANDALONE]:%s:" fmt, __func__, ##__VA_ARGS__);\
 } while(0);
 
 
