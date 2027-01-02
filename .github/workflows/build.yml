@@ -87,8 +87,8 @@ jobs:
 
       - name: Configure Git identity
         run: |
-          git config --global user.name "Subham Nayak"
-          git config --global user.email "fstab.subhu@gmail.com"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Build SM-M145F (Galaxy M14 4G) kernel
         run: |
@@ -162,15 +162,21 @@ jobs:
 
       - name: Generate SHA-256 checksum
         run: |
-          sha256sum \
-            boot.img \
-            dist/vendor_boot.img \
-            dist/vendor_dlkm.img \
-            dist/system_dlkm.img \
-            > SHA256SUM.txt
+          shopt -s nullglob
+          FILES=(
+            boot.img
+            Image
+            AnyKernel3-*.zip
+            vendor-modules-*.tar.gz
+            dist/vendor_boot.img
+            dist/vendor_dlkm.img
+            dist/system_dlkm.img
+          )
+          sha256sum "${FILES[@]}" > SHA256SUM.txt
           cat SHA256SUM.txt
 
       - name: Attest build artifacts
+        if: github.event_name != 'pull_request'
         uses: actions/attest@v4
         with:
           subject-path: |
@@ -185,6 +191,9 @@ jobs:
           name: boot-M145F
           path: |
             boot.img
+            Image
+            AnyKernel3-*.zip
+            vendor-modules-*.tar.gz
             dist/vendor_boot.img
             dist/vendor_dlkm.img
             dist/system_dlkm.img
@@ -193,7 +202,7 @@ jobs:
           retention-days: 90
 
       - name: Generate release notes
-        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        if: success() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.create_release))
         env:
           INPUT_TAG: ${{ inputs.release_tag }}
         run: |
@@ -201,21 +210,27 @@ jobs:
             tag="$INPUT_TAG"
           elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
             tag="$GITHUB_REF_NAME"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            tag="build-${GITHUB_RUN_NUMBER}"
           else
             tag="manual-${GITHUB_RUN_NUMBER}"
           fi
 
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-          bash .github/scripts/generate-release-notes.sh "$tag" > release-notes.md
+          bash .github/scripts/generate-release-notes.sh "$tag" > release-notes.md || echo "Automated build $tag" > release-notes.md
           cat release-notes.md
 
       - name: Create GitHub Release
-        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        if: success() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.create_release))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          shopt -s nullglob
           assets=(
             ./boot.img
+            ./Image
+            ./AnyKernel3-*.zip
+            ./vendor-modules-*.tar.gz
             ./dist/vendor_boot.img
             ./dist/vendor_dlkm.img
             ./dist/system_dlkm.img

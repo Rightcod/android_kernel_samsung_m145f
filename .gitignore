@@ -3,3 +3,25 @@
 
 # Local build/repack outputs
 dist/
+
+# Local ccache storage (also used when ccache is enabled outside CI)
+
+# Third-party root/security/vfs setups pulled during build
+kernel_platform/common/Baseband-guard/
+kernel_platform/common/KernelSU/
+kernel_platform/common/KernelSU-Next/
+kernel_platform/common/NoMount/
+kernel_platform/common/drivers/kernelsu
+kernel_platform/common/fs/nomount
+kernel_platform/common/security/baseband-guard
+
+# Python cache & build outputs
+__pycache__/
+*.pyc
+boot.img
+Image
+out/
+AnyKernel3*.zip
+vendor-modules-*.tar.gz
+SHA256SUM.txt
+release-notes.md
